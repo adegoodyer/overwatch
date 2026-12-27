@@ -38,6 +38,20 @@ Overwatch is for anyone with more than one session or project going at once, whe
 - [Licence](#licence)
 
 ## Features
+### See Every Session on One Timeline
+Run several Claude Code sessions at once and the Sessions page shows what each has been doing. Every session has a row: blue is when it worked, orange is when it waited for you and a thin line is when it had nothing to do.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/timeline-dark.png">
+  <img alt="The timeline on the Sessions page: five sessions, each with its name, its project and step, a bar of blue and orange blocks over the last four hours and what it is doing now, such as waiting for permission or one task still running" src="docs/images/timeline-light.png">
+</picture>
+
+- **Who needs you next** is at the top, with what it wants and how long it has waited
+- **What each one is working on** is under its name: the project and the roadmap step
+- **Where your time goes** shows in the orange: a row full of it is a session that keeps stopping for you
+- **The last 1, 4 or 12 hours** are a click away, and the rows move by themselves as the sessions do
+- **Background tasks count as working**, so a session that has finished its turn but still has one running doesn't look done
+
 ### Know What's Waiting for You
 The home page gathers everything that only you can move forward, from every project, starting with the earliest unfinished phase of the ones you are working on: steps only you can do, unanswered questions, finished phases to check, proposed decisions and work left unmerged. Beside it is what got done since you last looked.
 
@@ -47,7 +61,7 @@ The home page gathers everything that only you can move forward, from every proj
 </picture>
 
 ### Answer Claude Code Sessions in One Place
-The Sessions page has a timeline of every running session, with those that need you at the top. When one asks for a permission or has a question, a card opens with the whole command or question and the buttons to answer it. You no longer have to look through your windows for the one that stopped. This needs a small [Claude Code plugin](#adding-your-claude-code-sessions).
+When a session asks for a permission or has a question, a card opens over the timeline with the whole command or question and the buttons to answer it. You no longer have to look through your windows for the one that stopped. This needs a small [Claude Code plugin](#adding-your-claude-code-sessions).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/sessions-dark.png">

@@ -26,9 +26,30 @@ const put = (file, what) => {
 };
 const session = (id, name, state, ago, file, trail, more = {}) =>
   put(`sessions/${id}.json`, { id, name, state, since: at(ago), last: "", trail: trail.map(([what, min]) => [what, at(min)]), path: `${repo}/${file}`, window: "VS Code: example", link: "vscode://file/home/you/src/example/", ...more });
-const importer = (state, ago, more) => session("a", "Second provider format", state, ago, ".worktrees/feature-search/apps/ledger/docs/03-roadmap.md", [["busy", 130], ["waiting", 96], ["busy", 88], ...(ago ? [] : [[state, 0]])], more);
-const rollouts = (state, ago, more) => session("b", "Stuck rollouts", state, ago, "apps/rollouts", [["busy", 200], ["idle", 150], ["busy", 95], ...(ago ? [] : [[state, 0]])], more);
-const panel = () => session("c", "On-call panel", "busy", 11, "apps/wallboard/README.md", [["busy", 55], ["waiting", 19], ["busy", 11]]);
+// spells is a session's morning: in each stretch, from and to in minutes ago, it works and waits by turns, and between
+// them it has nothing to do. The lengths are made up from the seed, so both colour schemes show the same.
+const spells = (seed, ...stretches) => {
+  const some = (least, most) => {
+    seed = (seed * 16807) % 2147483647;
+    return least + (seed / 2147483647) * (most - least);
+  };
+  const out = [];
+  for (const [from, to] of stretches) {
+    for (let t = from, busy = true; t > to; busy = !busy) {
+      out.push([busy ? "busy" : "waiting", t]);
+      t -= busy ? some(4, 17) : some(1, 8);
+    }
+    out.push(["idle", to]);
+  }
+  return out;
+};
+const importer = (state, ago, more) => session("a", "Second provider format", state, ago, ".worktrees/feature-search/apps/ledger/docs/03-roadmap.md", [...spells(11, [610, 480], [228, 131], [118, 9]), ["busy", 9], ...(ago < 9 ? [[state, ago]] : [])], more);
+const rollouts = (state, ago, more) => session("b", "Stuck rollouts", state, ago, "apps/rollouts", [...spells(29, [660, 540], [236, 170], [142, 14]), ["busy", 14], ...(ago < 14 ? [[state, ago]] : [])], more);
+const others = () => {
+  session("c", "On-call panel", "busy", 6, "apps/wallboard/README.md", [...spells(47, [400, 300], [205, 160], [96, 6]), ["busy", 6]]);
+  session("d", "Monthly restore drill", "idle", 4, "apps/drills/README.md", [...spells(83, [520, 390], [181, 60], [38, 4])], { running: 1 });
+  session("e", "Expiry warnings", "idle", 21, "apps/certs/README.md", [...spells(61, [330, 262], [150, 21])], { last: "The warnings now go out 30 days before a certificate expires." });
+};
 let round = 0;
 const ask = (what) => {
   const id = String(++round).padStart(32, "0");
@@ -43,9 +64,9 @@ test.beforeEach(async () => {
   for (const d of ["sessions", "state", "prompts/asked", "prompts/answers"]) mkdirSync(`${dir}/${d}`, { recursive: true, mode: 0o700 });
   put("token", token);
   put("state/stars.json", { projects: { "example/ledger": true, "example/wallboard": true } });
-  importer("busy", 88);
-  rollouts("busy", 95);
-  panel();
+  importer("busy", 9);
+  rollouts("busy", 14);
+  others();
   server = spawn(process.env.LIVE_BIN, ["serve"], {
     env: { ...process.env, OVERWATCH_CONFIG: `${repo}/overwatch.yaml`, OVERWATCH_STATE_DIR: `${dir}/state`, OVERWATCH_SESSIONS_DIR: `${dir}/sessions`, OVERWATCH_PROMPTS_DIR: `${dir}/prompts`, OVERWATCH_TOKEN_FILE: `${dir}/token`, OVERWATCH_LISTEN: new URL(base).host },
     stdio: "ignore",
@@ -97,18 +118,21 @@ for (const scheme of ["light", "dark"]) {
       await page.screenshot({ path: path.join(out, `${String(frame++).padStart(2, "0")}-${ms}.png`) });
       await page.evaluate(() => document.querySelectorAll(".tour").forEach((e) => e.remove()));
     };
-    // still is a picture for the README by itself, with no caption.
-    const still = async (name) => {
+    // still is a picture for the README by itself, with no caption: the whole window, or the page beside the menu down to
+    // the end of one part of it.
+    const still = async (name, part) => {
       await page.waitForTimeout(350);
-      await page.screenshot({ path: `../docs/images/${name}-${scheme}.png` });
+      const [main, b] = part ? [await page.locator("#main").boundingBox(), await part.boundingBox()] : [];
+      await page.screenshot({ path: `../docs/images/${name}-${scheme}.png`, clip: b && { x: main.x, y: 0, width: width - main.x, height: b.y + b.height + 16 } });
     };
     const live = () => expect(page.locator("#live")).toHaveAccessibleName("Live updates: live");
     const menu = (name) => page.locator("header").getByRole("link", { name, exact: true });
     const card = page.locator("#main .card:visible");
 
     try {
-      importer("busy", 88);
-      rollouts("busy", 95);
+      importer("busy", 9);
+      rollouts("busy", 14);
+      others();
       await page.goto(`${base}/signin`);
       await page.locator("input[type=password]").fill(token);
       await page.keyboard.press("Enter");
@@ -123,8 +147,24 @@ for (const scheme of ["light", "dark"]) {
 
       await menu("Sessions").click();
       await live();
-      caption = "Sessions: what each Claude Code session is doing, live";
-      await shoot(2600);
+      rollouts("waiting", 2, { for: "permission" });
+      importer("idle", 5, { last: "Which columns should the second importer keep?", asks: true });
+      await expect(page.locator(".run").first()).toContainText("Stuck rollouts");
+      await page.waitForTimeout(900);
+      await still("timeline", page.locator(".lanes"));
+      rollouts("busy", 14);
+      importer("busy", 9);
+      await expect(page.locator(".run.is-waiting")).toHaveCount(0);
+      caption = "Sessions: when each one worked and when it waited for you, live";
+      await shoot(3200);
+      const hours = page.getByRole("navigation", { name: "Length of the timeline" });
+      await shoot(900, hours.getByRole("link", { name: "12 h" }));
+      await hours.getByRole("link", { name: "12 h" }).click();
+      await expect(page.locator(".lanes")).toHaveAttribute("data-hours", "12");
+      caption = "Look back over 12 hours, or closer at the last one";
+      await shoot(2400);
+      await hours.getByRole("link", { name: "4 h" }).click();
+      await expect(page.locator(".lanes")).toHaveAttribute("data-hours", "4");
 
       const prompt = ask({ session: "b", tool: "Bash", fields: [{ name: "command", value: "kubectl rollout status deploy/web --timeout=60s" }, { name: "description", value: "Check whether the web rollout has finished" }] });
       rollouts("waiting", 0, { for: "permission" });
