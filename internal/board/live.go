@@ -202,7 +202,7 @@ func (l *Live) calm() time.Duration {
 }
 
 func sameView(a, b *View) bool {
-	if a.Checkout != b.Checkout || len(a.Docs) != len(b.Docs) {
+	if a.Checkout != b.Checkout || len(a.Docs) != len(b.Docs) || a.changelog != b.changelog || len(a.Releases) != len(b.Releases) {
 		return false
 	}
 	for i, d := range a.Docs {

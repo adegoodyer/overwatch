@@ -103,7 +103,7 @@ test("the two lists below the timeline are equally wide and start level", async 
 test("Live is at the top right of every page that updates, and left of the hours on Sessions, clear of both", async ({ page }) => {
   for (const width of [1440, 820, 360]) {
     await page.setViewportSize({ width, height: 800 });
-    for (const path of ["/", "/sessions", "/projects", "/roadmaps", "/phases", "/steps", "/p/example/ledger/phases/map", "/p/example/ledger", "/worktrees", "/activity"]) {
+    for (const path of ["/", "/sessions", "/projects", "/roadmaps", "/phases", "/steps", "/p/example/ledger/phases/map", "/p/example/ledger", "/p/example/ledger/releases", "/p/example/ledger/facts", "/worktrees", "/activity"]) {
       await page.goto(path);
       const live = await page.locator("#live").boundingBox();
       const hours = path === "/sessions" ? await page.locator(".home-h .seg").boundingBox() : { x: width, y: live.y, height: live.height };

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"html/template"
 	"net/url"
+	"strings"
 	"time"
 )
 
@@ -43,6 +44,16 @@ var helpers = template.FuncMap{
 	},
 	"html":   func(s string) template.HTML { return template.HTML(s) }, //nolint:gosec // only render's sanitised output is passed in
 	"plural": plural,
+	"lower":  strings.ToLower,
+	"list":   func(xs ...any) []any { return xs },
+	// day is a date as people write it: 2026-12-27 as 27 Dec 2026
+	"day": func(s string) string {
+		t, err := time.Parse(time.DateOnly, s)
+		if err != nil {
+			return s
+		}
+		return t.Format("2 Jan 2006")
+	},
 }
 
 // plural is a count with its noun.

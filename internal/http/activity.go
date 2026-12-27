@@ -14,7 +14,7 @@ import (
 	"github.com/adegoodyer/overwatch/internal/repos"
 )
 
-// onOverview is how many events Sessions and a project's page show; Activity has them all.
+// onOverview is how many events Sessions shows; Activity has them all.
 const onOverview = 8
 
 // feed is a list of events for a page.
@@ -40,7 +40,7 @@ var kinds = []struct{ Key, Label string }{{"progress", "Progress"}, {"decisions"
 
 func kindOf(e board.Event) string {
 	switch e.Kind {
-	case "step-done", "criterion-ticked", "status":
+	case "step-done", "criterion-ticked", "status", "release":
 		return "progress"
 	case "adr-status", "question-closed":
 		return "decisions"

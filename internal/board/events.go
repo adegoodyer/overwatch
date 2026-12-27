@@ -82,6 +82,7 @@ func (bl *Builder) changes(old, cur *Board) []Event {
 		}
 		if p.Main != nil && op.Main != nil {
 			out = append(out, bl.viewChanges(p, op.Main, p.Main, now)...)
+			out = append(out, released(p, op.Main, now)...)
 		}
 		for _, v := range p.Worktrees {
 			if _, ok := was[p.Repo+"\x00"+v.Checkout]; !ok {
@@ -92,6 +93,25 @@ func (bl *Builder) changes(old, cur *Board) []Event {
 				ov = nil
 			}
 			out = append(out, bl.viewChanges(p, ov, v, now)...)
+		}
+	}
+	return out
+}
+
+// released says which versions a project's changelog gained. A changelog read for the first time says nothing: its releases
+// aren't new.
+func released(p *Project, old *View, now time.Time) []Event {
+	if old.changelog == ([32]byte{}) {
+		return nil
+	}
+	had := map[string]bool{}
+	for _, r := range old.Releases {
+		had[r.Version] = true
+	}
+	var out []Event
+	for i := len(p.Main.Releases) - 1; i >= 0; i-- { // the oldest first, so the newest ends on top
+		if v := p.Main.Releases[i].Version; !had[v] {
+			out = append(out, Event{Time: now, Kind: "release", Repo: p.Repo, Project: p.Name, Checkout: p.Main.Checkout, Text: v + " released", URL: PageURL(p, p.Main, "") + "/releases"})
 		}
 	}
 	return out

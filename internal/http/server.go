@@ -136,6 +136,8 @@ func New(o Options) (*Server, error) {
 	mux.HandleFunc("GET /projects", s.index)
 	mux.HandleFunc("GET /p/{repo}/{project}", s.project)
 	mux.HandleFunc("GET /p/{repo}/{project}/decisions", s.decisions)
+	mux.HandleFunc("GET /p/{repo}/{project}/releases", s.releases)
+	mux.HandleFunc("GET /p/{repo}/{project}/facts", s.facts)
 	mux.HandleFunc("GET /p/{repo}/{project}/doc/{key}", s.doc)
 	mux.HandleFunc("GET /p/{repo}/{project}/phases", s.projectList)
 	mux.HandleFunc("GET /p/{repo}/{project}/phases/map", s.projectMap)

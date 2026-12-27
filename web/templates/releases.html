@@ -1,0 +1,17 @@
+{{define "release-sum"}}{{range $i, $g := .Groups}}{{if $i}}, {{end}}{{.N}} {{lower .Name}}{{else}}{{if .Changes}}{{plural .Changes "change" "changes"}}{{end}}{{end}}{{end}}
+{{define "content"}}{{with .Data}}
+{{template "project-head" .}}
+{{$n := len .V.Releases}}
+<section class="panel mt-6" aria-labelledby="rel-h">
+  <div class="panel-h"><h2 id="rel-h">Releases</h2><span class="count">{{if .Older}}newest {{len .Shown}} of {{end}}{{$n}}</span></div>
+  {{if or .Shown .V.Unreleased}}<ul class="phases rels">
+    {{with .V.Unreleased}}<li><details data-keep="rel-unreleased">
+      <summary><span class="rel-v">Not released yet</span><span class="rel-sum">{{template "release-sum" .}}</span><span class="count"></span></summary>
+      <div class="rel-body prose">{{html .HTML}}</div></details></li>{{end}}
+    {{range $i, $r := .Shown}}<li><details data-keep="rel-{{.Version}}"{{if not $i}} open{{end}}>
+      <summary><span class="rel-v">{{.Version}}{{if not $i}} <span class="pill acc">latest</span>{{end}}</span><span class="rel-sum">{{with .Title}}{{.}}{{else}}{{template "release-sum" .}}{{end}}</span><span class="count">{{with .Date}}{{day .}}{{end}}</span></summary>
+      <div class="rel-body prose">{{if .HTML}}{{html .HTML}}{{else}}<p>The changelog says nothing about this one.</p>{{end}}{{with .URL}}<p class="rel-at">{{template "open-gh" .}} <a href="{{.}}" rel="noopener noreferrer">In the changelog</a></p>{{end}}</div></details></li>{{end}}
+  </ul>{{else}}<p class="px-4 py-3 text-dim">No releases found. Overwatch reads them from the project's changelog, where each version has a heading.</p>{{end}}
+  {{if .Older}}<p class="panel-more"><a href="?{{with .Query}}{{slice . 1}}&amp;{{end}}all=1">Show {{plural .Older "older release" "older releases"}}</a></p>{{end}}
+</section>
+{{end}}{{end}}

@@ -58,7 +58,7 @@
         "docs": { "$ref": "#/$defs/docs" },
         "extra_projects": {
           "type": "array",
-          "description": "Projects outside the projects glob, each with its own layout.",
+          "description": "Projects with a layout of their own: outside the projects glob, or one of its directories.",
           "items": {
             "type": "object",
             "additionalProperties": false,
@@ -95,7 +95,8 @@
         "uat": { "type": "string", "minLength": 1, "description": "Default docs/02-user-acceptance-tests.md." },
         "roadmap": { "type": "string", "minLength": 1, "description": "Default docs/03-roadmap.md." },
         "adrs": { "type": "string", "minLength": 1, "description": "A glob - default docs/adr/*.md." },
-        "runbook": { "type": "string", "minLength": 1, "description": "Default docs/05-runbook.md. Not shown - a check looks for it once a project is live." }
+        "runbook": { "type": "string", "minLength": 1, "description": "Default docs/05-runbook.md. Not shown - a check looks for it once a project is live." },
+        "changelog": { "type": "string", "minLength": 1, "description": "Default CHANGELOG.md. Read for its releases." }
       }
     },
     "vocabulary": {

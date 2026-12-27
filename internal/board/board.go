@@ -8,10 +8,12 @@ import (
 	"errors"
 	"fmt"
 	"hash/fnv"
+	"html/template"
 	"net/url"
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -92,6 +94,10 @@ type View struct {
 	ADRs    []docs.ADR
 	Docs    []*Doc // the tabs, in order: README, spec, UAT, roadmap, then each ADR
 
+	Releases   []Release // from its changelog, as they are written there: the newest first
+	Unreleased *Release  // what the changelog has waiting for the next one; nil when nothing is
+	changelog  [32]byte
+
 	Summary  Summary
 	Modified time.Time        // when the last of its docs was saved; in a worktree, of those it changed
 	Findings []checks.Finding // warnings first
@@ -137,6 +143,21 @@ type Doc struct {
 	text string // a changed doc as it is now, for its diff; the others' text isn't kept
 	sum  [32]byte
 	read *built
+}
+
+// Release is a version in a project's changelog.
+type Release struct {
+	docs.Release
+	HTML string
+	URL  string // its place in the changelog where the repo is hosted
+}
+
+// Latest is the newest release; nil when there is none.
+func (v *View) Latest() *Release {
+	if len(v.Releases) == 0 {
+		return nil
+	}
+	return &v.Releases[0]
 }
 
 // Text is a changed doc as it is now.
@@ -264,6 +285,7 @@ type built struct {
 	uat     docs.UAT
 	roadmap docs.Roadmap
 	adr     docs.ADR
+	log     []Release
 	doc     Doc
 	images  []string
 }
@@ -296,13 +318,18 @@ func (bl *Builder) Build() *Board {
 	}
 	links := fingerprint(owners)
 	// read, parse and render every doc to be shown, several at once
-	ready := map[*repos.Version][]prepared{}
+	ready, logs := map[*repos.Version][]prepared{}, map[*repos.Version]*prepared{}
 	var jobs []func()
 	for _, p := range snap.Projects {
 		r := byRepo[p.Repo]
 		for _, v := range p.Versions {
 			if !shown(v) {
 				continue
+			}
+			if v.Changelog != "" {
+				at := &prepared{}
+				logs[v] = at
+				jobs = append(jobs, func() { *at = bl.prepare(r, v, repos.Doc{Kind: "changelog", Rel: v.Changelog}, owners, links) })
 			}
 			ps := make([]prepared, len(v.Docs))
 			ready[v] = ps
@@ -321,6 +348,9 @@ func (bl *Builder) Build() *Board {
 			}
 			view := bl.view(b, r, v, ready[v])
 			view.Dir = v.Dir
+			if p := logs[v]; p != nil && p.err == nil {
+				bl.releases(b, r, v, view, p)
+			}
 			if v.Checkout.Kind == repos.Main {
 				bp.Main = view
 			} else {
@@ -480,6 +510,28 @@ func (bl *Builder) view(b *Board, r repoconfig.Repo, v *repos.Version, ready []p
 	return view
 }
 
+// releases gives a view what its changelog says.
+func (bl *Builder) releases(b *Board, r repoconfig.Repo, v *repos.Version, view *View, p *prepared) {
+	bl.next[p.id] = p.x
+	view.changelog = p.id.sum
+	for _, rel := range p.x.images {
+		b.images[r.Name+"\x00"+view.Checkout+"\x00"+rel] = image{root: v.Checkout.Path, exclude: r.Exclude}
+	}
+	for _, x := range p.x.log { // copies: the link is this version's
+		if r.FileLink != "" && !view.Worktree && !v.Elsewhere {
+			x.URL = render.FileLink(r.FileLink, v.Changelog, x.Line)
+		}
+		if !x.Unreleased {
+			view.Releases = append(view.Releases, x)
+		} else if len(x.Body) > 0 && view.Unreleased == nil {
+			view.Unreleased = &x
+		}
+	}
+}
+
+// headingID is left out of a release's text: every release has an Added, and an id can be on a page only once.
+var headingID = regexp.MustCompile(`(<h[1-6]) id="[^"]*"`)
+
 // parse reads one doc without rendering it.
 func (bl *Builder) parse(d repos.Doc, src []byte) *built {
 	x := &built{doc: Doc{Key: docKey(d), Kind: d.Kind, Rel: d.Rel, Title: title(d, src)}}
@@ -514,6 +566,23 @@ func (bl *Builder) build(r repoconfig.Repo, co string, d repos.Doc, src []byte, 
 		x.doc.FileURL = render.FileLink(r.FileLink, d.Rel, 0)
 	}
 	res := resolver{repo: r.Name, checkout: co, pattern: r.FileLink, owners: owners, seen: func(rel string) { x.images = append(x.images, rel) }}
+	if d.Kind == "changelog" {
+		for _, rel := range docs.ParseChangelog(src) {
+			one := Release{Release: rel}
+			if out, err := render.Render(rel.Body, d.Rel, res); err == nil {
+				one.HTML = headingID.ReplaceAllString(string(out.HTML), "$1")
+			}
+			x.log = append(x.log, one)
+		}
+		return x
+	}
+	for i, f := range x.readme.Facts { // with their links and code, for the Facts page
+		if out, err := render.Render([]byte(f.Markdown), d.Rel, res); err == nil {
+			x.readme.Facts[i].Markdown = strings.TrimSuffix(strings.TrimPrefix(strings.TrimSpace(string(out.HTML)), "<p>"), "</p>")
+		} else {
+			x.readme.Facts[i].Markdown = template.HTMLEscapeString(f.Value)
+		}
+	}
 	if out, err := render.Render(src, d.Rel, res); err == nil {
 		x.doc.HTML = string(out.HTML)
 	} else {

@@ -21,12 +21,13 @@ A project is a directory, such as `apps/ledger`. The table shows the files Overw
 
 | File | What it is | What Overwatch takes from it |
 | ---- | ---------- | -------------------------- |
-| `README.md` | the introduction to the project | its status |
+| `README.md` | the introduction to the project | its status, and the facts in a table with the columns `Fact` and `Value` |
 | `docs/01-specification.md` | what is being built and why | the decisions and the open questions |
 | `docs/02-user-acceptance-tests.md` | how you'll know each part works | the acceptance criteria and which are met |
 | `docs/03-roadmap.md` | the order of the work | the phases, their steps and which are done |
 | `docs/adr/*.md` | decision records (ADRs, short for architecture decision records): one file for each choice that had a real alternative | the title, status and date of each one |
 | `docs/05-runbook.md` | how to run it once it's live | nothing, but a check looks for it when the status is `live` |
+| `CHANGELOG.md` | what each release added | the releases, their dates and what is waiting for the next one |
 
 These are the defaults, and you don't have to rename anything to match them. [Using Your Own Layout](#using-your-own-layout) shows how to tell Overwatch about other file names, columns and words.
 
@@ -64,6 +65,7 @@ vocabulary:
 - **`stages`** matters when your statuses have other names. The checks, the colours and the home page go by what a status means, so without it Overwatch can't tell that `shipped` means live, and the checks about live projects don't run
 - **`columns`** and **`headings`** add to the built-in names, so a repo that uses `Step` and another that uses `Task` both work. The columns you can name are `id`, `done`, `step`, `criterion`, `uat`, `needs`, `topic`, `decision`, `why` and `question`
 - **`done`** and **`todo`**, also under `vocabulary`, are the marks in a table. They are ✅ and ⬜ at first
+- **a project with a layout of its own**, inside the `projects` folders or outside them, goes under `extra_projects` with its `name`, its `dir` and its own `docs`. One use is a changelog that isn't beside the README, such as `changelog: src/CHANGELOG.md`
 - **worktrees**, the extra checkouts made by `git worktree add`, need no setting because git says where they are. Set `worktrees: none` on a repo to leave them out, or a glob such as `.worktrees/*` to read only some
 
 If a table says a row is done in a way these settings don't cover, such as `Done` in a column called `State`, the row counts as still to do. `overwatch check` and the project's page then warn you and name the settings to change.
@@ -80,6 +82,25 @@ Overwatch looks for a table row that starts with `Status`, a line such as `Statu
 | ------ | -------------------- |
 | Status | `building` - phase 1 |
 ```
+
+The rows of a table with the columns `Fact` and `Value`, as above, are also shown on the project's **Facts** page. Use it for whatever you look up often, such as the address, the stack or where the code is.
+
+## The Changelog
+Overwatch reads the releases from a changelog in the style of [Keep a Changelog](https://keepachangelog.com/): a heading for each version, the newest first. The heading starts with the version number, and a date such as `2027-01-16` and a title can follow it. What is under **Unreleased** is shown as waiting for the next release.
+
+```markdown
+## [Unreleased]
+
+### Added
+- a second provider
+
+## [v0.2.0] - 2027-01-16 - Sign-in and Accounts
+
+### Added
+- sign-in with GitHub or Google
+```
+
+The releases have a page of their own in each project, and the latest one is also on the project's Overview.
 
 ## The Specification
 A table with the columns `Topic` and `Decision` is read as the list of decisions. A `Why` column is optional. When a row links to a decision record, Overwatch knows that record is listed, and a check reports the ones that aren't.

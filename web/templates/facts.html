@@ -1,0 +1,8 @@
+{{define "content"}}{{with .Data}}
+{{template "project-head" .}}
+<section class="panel mt-6" aria-labelledby="facts-h">
+  <div class="panel-h"><h2 id="facts-h">Facts</h2><a class="plain-link text-[0.8rem]" href="/p/{{esc .P.Repo}}/{{esc .P.Name}}/doc/readme{{.Query}}">from the README</a></div>
+  {{if .V.Readme.Facts}}<dl class="facts wide">{{range .V.Readme.Facts}}<div><dt>{{.Name}}</dt><dd class="prose">{{html .Markdown}}</dd></div>{{end}}</dl>
+  {{else}}<p class="px-4 py-3 text-dim">The README has no table with the columns Fact and Value.</p>{{end}}
+</section>
+{{end}}{{end}}

@@ -12,12 +12,13 @@ import (
 // Defaults: the layout and words Overwatch reads by itself, which a config changes per repo or project.
 var (
 	DefaultDocs = Docs{
-		Readme:  "README.md",
-		Spec:    "docs/01-specification.md",
-		UAT:     "docs/02-user-acceptance-tests.md",
-		Roadmap: "docs/03-roadmap.md",
-		ADRs:    "docs/adr/*.md",
-		Runbook: "docs/05-runbook.md",
+		Readme:    "README.md",
+		Spec:      "docs/01-specification.md",
+		UAT:       "docs/02-user-acceptance-tests.md",
+		Roadmap:   "docs/03-roadmap.md",
+		ADRs:      "docs/adr/*.md",
+		Runbook:   "docs/05-runbook.md",
+		Changelog: "CHANGELOG.md",
 	}
 	DefaultVocabulary = Vocabulary{
 		Statuses:  []string{"idea", "specification", "building", "live", "retired"},
@@ -61,7 +62,7 @@ type Repo struct {
 	LinkLabel     string // what that place is called: "Open on <this>"
 }
 
-// ExtraProject is a project outside the projects glob, with its own layout.
+// ExtraProject is a project outside the projects glob, or one of the glob's, with its own layout.
 type ExtraProject struct {
 	Name string
 	Dir  string
@@ -72,6 +73,7 @@ type ExtraProject struct {
 type Docs struct {
 	Readme, Spec, UAT, Roadmap, ADRs string
 	Runbook                          string // only looked for, by the docs-for-status check
+	Changelog                        string // read for its releases, not shown as a doc
 }
 
 // over returns d with every empty field taken from base.
@@ -82,7 +84,7 @@ func (d Docs) over(base Docs) Docs {
 		}
 		return v
 	}
-	return Docs{pick(d.Readme, base.Readme), pick(d.Spec, base.Spec), pick(d.UAT, base.UAT), pick(d.Roadmap, base.Roadmap), pick(d.ADRs, base.ADRs), pick(d.Runbook, base.Runbook)}
+	return Docs{pick(d.Readme, base.Readme), pick(d.Spec, base.Spec), pick(d.UAT, base.UAT), pick(d.Roadmap, base.Roadmap), pick(d.ADRs, base.ADRs), pick(d.Runbook, base.Runbook), pick(d.Changelog, base.Changelog)}
 }
 
 // Vocabulary is the words the docs use.

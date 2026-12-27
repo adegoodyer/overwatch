@@ -101,12 +101,13 @@ type rawRepo struct {
 }
 
 type rawDocs struct {
-	Readme  string `yaml:"readme"`
-	Spec    string `yaml:"spec"`
-	UAT     string `yaml:"uat"`
-	Roadmap string `yaml:"roadmap"`
-	ADRs    string `yaml:"adrs"`
-	Runbook string `yaml:"runbook"`
+	Readme    string `yaml:"readme"`
+	Spec      string `yaml:"spec"`
+	UAT       string `yaml:"uat"`
+	Roadmap   string `yaml:"roadmap"`
+	ADRs      string `yaml:"adrs"`
+	Runbook   string `yaml:"runbook"`
+	Changelog string `yaml:"changelog"`
 }
 
 func (d rawDocs) docs() Docs { return Docs(d) }

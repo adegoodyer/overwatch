@@ -101,12 +101,17 @@ func TestProjectPage(t *testing.T) {
 	s, _ := pagesServer(t)
 	body := get(t, s, "localhost:8686", "/p/example/ledger").Body.String()
 	contains(t, "the project page", body,
-		"<dd>personal service</dd>",
 		`<span class="ph-id">1a</span> <span class="ph-title">Skeleton and Boards (v0.1) <span class="pill acc">current</span></span>`,
 		"Publish on 8686?",
 		`href="/p/example/ledger/doc/adr-0003"`, "GitHub and Google sign-in",
 		`href="/p/example/ledger/doc/roadmap"`, `href="/p/example/ledger/doc/spec"`,
 		`href="https://example.com/you/example/blob/master/apps/ledger/docs/03-roadmap.md#L13"`)
+	facts := get(t, s, "localhost:8686", "/p/example/ledger/facts").Body.String()
+	contains(t, "the facts", facts, "<dt>Type</dt>", "personal service</dd>", `aria-current="page">Facts</a>`)
+	if strings.Contains(body, "<dt>Type</dt>") || strings.Contains(body, ">Releases") {
+		t.Error("the overview has the facts, or a Releases tab without a changelog")
+	}
+	contains(t, "no changelog", get(t, s, "localhost:8686", "/p/example/ledger/releases").Body.String(), "No releases found")
 	if get(t, s, "localhost:8686", "/p/example/nope").Code != 404 {
 		t.Error("a missing project or version should be 404")
 	}

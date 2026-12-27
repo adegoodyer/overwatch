@@ -66,8 +66,11 @@ type Version struct {
 	Checkout *Checkout
 	Dir      string // the project's directory, relative to the checkout
 	Docs     []Doc
-	Base     map[string][]byte // each changed doc as it was where the branch left the default branch; absent when new
-	Changed  []string          // in a worktree, the docs that differ from the default branch (Rel), sorted
+
+	Changelog string            // where its releases are written, relative to the checkout; "" without one
+	Elsewhere bool              // the changelog is in a repo inside this one, a submodule, so this repo's links don't reach it
+	Base      map[string][]byte // each changed doc as it was where the branch left the default branch; absent when new
+	Changed   []string          // in a worktree, the docs that differ from the default branch (Rel), sorted
 }
 
 // Project is one project, with its version in each checkout that has it.
@@ -234,8 +237,9 @@ func (s *Snapshot) repo(r repoconfig.Repo) {
 				order = append(order, f.name)
 			}
 			v := &Version{Checkout: c, Dir: f.dir, Docs: s.docs(r, c, f)}
+			v.Changelog, v.Elsewhere = s.changelog(r, c, f)
 			s.watch(filepath.Join(c.Path, filepath.FromSlash(f.dir)))
-			for _, l := range []string{f.layout.Readme, f.layout.Spec, f.layout.UAT, f.layout.Roadmap, f.layout.ADRs} {
+			for _, l := range []string{f.layout.Readme, f.layout.Spec, f.layout.UAT, f.layout.Roadmap, f.layout.ADRs, f.layout.Changelog} {
 				s.watch(filepath.Dir(filepath.Join(c.Path, filepath.FromSlash(path.Join(f.dir, l)))))
 			}
 			if c.Kind == Main {
@@ -360,11 +364,33 @@ func projectDirs(r repoconfig.Repo, root string) []projectDir {
 		}
 	}
 	for _, e := range r.ExtraProjects {
+		// one of the glob's directories, listed for its layout, isn't a second project
+		if i := slices.IndexFunc(out, func(p projectDir) bool { return p.dir == e.Dir }); i >= 0 {
+			out[i].name, out[i].layout = e.Name, e.Docs
+			continue
+		}
 		if st, err := os.Stat(filepath.Join(root, filepath.FromSlash(e.Dir))); err == nil && st.IsDir() {
 			out = append(out, projectDir{name: e.Name, dir: e.Dir, layout: e.Docs})
 		}
 	}
 	return out
+}
+
+// changelog is where a project's changelog is in a checkout, and whether a repo inside this one holds it.
+func (s *Snapshot) changelog(r repoconfig.Repo, c *Checkout, f projectDir) (rel string, elsewhere bool) {
+	rel = path.Clean(path.Join(f.dir, f.layout.Changelog))
+	if s.find.refused(r.Name, rel, r.Exclude) != "" {
+		return "", false
+	}
+	if st, err := os.Stat(filepath.Join(c.Path, filepath.FromSlash(rel))); err != nil || !st.Mode().IsRegular() {
+		return "", false
+	}
+	for dir := path.Dir(rel); dir != "."; dir = path.Dir(dir) {
+		if _, err := os.Stat(filepath.Join(c.Path, filepath.FromSlash(dir), ".git")); err == nil {
+			return rel, true
+		}
+	}
+	return rel, false
 }
 
 // docs lists a project's docs that exist in a checkout, skipping - with a warning - any the never-read rules refuse.

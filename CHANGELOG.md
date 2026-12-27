@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-27
+
+### Added
+
+- a project has a page of its releases, read from its `CHANGELOG.md`: what each version brought, when, and what is waiting for the next one. Another file can be named with `changelog` under `docs`, and a new release is in Recent changes, in Activity and on the home page
+- a project in the `projects` glob can be listed under `extra_projects` as well, to give it a layout of its own
+
+### Changed
+
+- a project's page starts with where it stands: what is being worked on, the steps done, the acceptance tests ticked and the latest release. Finished phases fold into one line, long steps are cut at two and what the checks found is at the top of the side column
+- a project's facts are on a page of their own, with their links
+
 ## [0.11.0] - 2026-12-27
 
 ### Added

@@ -80,7 +80,7 @@ Each project has a page of its own with its docs rendered, its phases and steps 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/project-dark.png">
-  <img alt="A project's page: a switch between the main checkout and a worktree, a tab for each doc and the roadmap's phases with each step's state" src="docs/images/project-light.png">
+  <img alt="A project's page: a tab for each doc, then what is being worked on, the steps done, the acceptance tests ticked and the latest release, above the roadmap's phases with each step's state" src="docs/images/project-light.png">
 </picture>
 
 ### See Work Before It's Merged
@@ -133,7 +133,7 @@ examples/make-repo.sh /tmp/overwatch-example
 
 docker run --rm -p 127.0.0.1:8686:8080 --user "$(id -u):$(id -g)" --read-only --cap-drop ALL \
   -v /tmp/overwatch-example:/tmp/overwatch-example:ro -e OVERWATCH_CONFIG=/tmp/overwatch-example/overwatch.yaml \
-  ghcr.io/adegoodyer/overwatch:0.11.0
+  ghcr.io/adegoodyer/overwatch:0.12.0
 
 cd -
 ```
@@ -147,7 +147,7 @@ Open http://127.0.0.1:8686. To see it update, tick a step in one of the example'
    mkdir -p ~/overwatch
    cd ~/overwatch
    repo=/home/you/src/shop
-   docker run --rm -v "$repo:$repo:ro" --user "$(id -u):$(id -g)" ghcr.io/adegoodyer/overwatch:0.11.0 init "$repo" > overwatch.yaml
+   docker run --rm -v "$repo:$repo:ro" --user "$(id -u):$(id -g)" ghcr.io/adegoodyer/overwatch:0.12.0 init "$repo" > overwatch.yaml
    ```
 
 2. Read `overwatch.yaml` through and correct anything it got wrong. It finds files by their names, so it can miss one with an unusual name. [Your Repos and Docs](#your-repos-and-docs) explains the file.
@@ -268,6 +268,7 @@ The menu on the left has these pages:
   **Do first** on an entry keeps it at the top in any of them, until it's done or you click it again
 - **Star the projects you're working on.** Click the star beside a project's name and it comes first on every page
 - **Search with Ctrl+K**, or `/`. The arrow keys choose a result and Enter opens it
+- **See what a project has released.** **Releases** on a project's page lists what each version brought and what is waiting for the next one, from its changelog. **Facts** beside it has the table of facts from its README
 - **Switch between branches on a project's page.** Beside **Version** are the main checkout and each worktree that changes the project. A doc that a worktree changed has **Changes**, which shows the difference
 - **Move around a map** by dragging it, and zoom with the mouse wheel. Click a step to go to it. `C` goes to the current step, `0` shows the whole map and `N` and `P` go through the steps
 - **Check the Live button at the top right.** It's green while the page is updating by itself. Click it to see when the last update came

@@ -1,47 +1,61 @@
-{{define "content"}}{{with .Data}}
-{{template "project-head" .}}
-{{$p := .P}}{{$v := .V}}{{$q := .Query}}{{$s := .V.Summary}}
-<div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-  <div class="min-w-0 space-y-6">
-    <section class="panel" aria-labelledby="roadmap-h">
-      <div class="panel-h"><h2 id="roadmap-h">Roadmap</h2>{{if $s.StepsTotal}}<span class="count">{{$s.StepsDone}} / {{$s.StepsTotal}} steps</span>{{end}}</div>
-      {{if .V.Roadmap.Phases}}<ul class="phases">
-      {{range .V.Roadmap.Phases}}{{$done := 0}}{{range .Steps}}{{if or .Done .Skipped}}{{$done = add $done 1}}{{end}}{{end}}
+{{define "roadmap-phase"}}{{$v := index . 0}}{{$s := $v.Summary}}{{with index . 1}}{{$done := 0}}{{range .Steps}}{{if or .Done .Skipped}}{{$done = add $done 1}}{{end}}{{end}}
         <li{{if eq $done (len .Steps)}} class="finished"{{end}}><details data-keep="roadmap-{{.ID}}"{{if eq .ID $s.PhaseID}} open{{end}}>
           <summary><span class="ph-id">{{phaseid .ID}}</span> <span class="ph-title">{{.Title}}{{if eq .ID $s.PhaseID}} <span class="pill acc">current</span>{{end}}</span>
             <span class="ph-count">{{pie $done (len .Steps) "steps done"}}</span></summary>
           {{if .DoneWhen}}<p class="done-when">{{.DoneWhen}}</p>{{end}}
-          <ul class="items">{{range .Steps}}{{$step := .Anchor}}{{$now := false}}{{with $s.Next}}{{$now = eq .Anchor $step}}{{end}}<li id="{{.Anchor}}" class="{{if not .Open}}finished{{else if $now}}now{{end}}">
+          <ul class="items brief-steps">{{range .Steps}}{{$step := .Anchor}}{{$now := false}}{{with $s.Next}}{{$now = eq .Anchor $step}}{{end}}<li id="{{.Anchor}}" class="{{if not .Open}}finished{{else if $now}}now{{end}}">
             {{if .Done}}{{template "state" (args "done" "done")}}{{else if .Skipped}}{{template "state" (args "skipped" "set aside")}}{{else if $now}}{{template "state" (args "now" "current")}}{{else}}{{template "state" (args "todo" "to do")}}{{end}}
-            {{with .Label}}<span class="item-id">{{.}}</span> {{end}}<span class="item-text">{{.Text}}</span>{{if $now}} <span class="pill acc">current</span>{{end}}{{if and .Yours .Open}} <span class="pill">yours</span>{{end}}
+            {{with .Label}}<span class="item-id">{{.}}</span> {{end}}<span class="item-text"{{if not $now}} title="{{.Text}}"{{end}}>{{.Text}}</span>{{if $now}} <span class="pill acc">current</span>{{end}}{{if and .Yours .Open}} <span class="pill">yours</span>{{end}}
             {{with $v.Link "roadmap" .Line}}{{template "open-gh" .}}{{end}}
           </li>{{end}}</ul>
-        </details></li>
+        </details></li>{{end}}{{end}}
+{{define "uat-phase"}}{{$v := index . 0}}{{with index . 1}}{{$done := 0}}{{range .Criteria}}{{if or .Ticked .NA}}{{$done = add $done 1}}{{end}}{{end}}
+        <li{{if eq $done (len .Criteria)}} class="finished"{{end}}><details data-keep="uat-{{.ID}}">
+          <summary><span class="ph-id">{{phaseid .ID}}</span> <span class="ph-title">{{.Title}}</span>
+            <span class="ph-count">{{pie $done (len .Criteria) "criteria met"}}</span></summary>
+          <ul class="items brief-steps">{{range .Criteria}}<li id="{{.Anchor}}"{{if or .Ticked .NA}} class="finished"{{end}}>
+            {{if .Ticked}}{{template "state" (args "done" "ticked")}}{{else if .NA}}{{template "state" (args "skipped" "N/A")}}{{else}}{{template "state" (args "todo" "to do")}}{{end}}
+            {{with .Label}}<span class="item-id">{{.}}</span> {{end}}<span class="item-text">{{.Text}}</span>{{if .Automated}} <span class="auto">automated</span>{{end}}
+            {{with $v.Link "uat" .Line}}{{template "open-gh" .}}{{end}}
+          </li>{{end}}</ul>
+        </details></li>{{end}}{{end}}
+{{define "content"}}{{with .Data}}
+{{template "project-head" .}}
+{{$p := .P}}{{$v := .V}}{{$q := .Query}}{{$s := .V.Summary}}
+{{$at := printf "/p/%s/%s" (esc .P.Repo) (esc .P.Name)}}
+<ul class="glance" aria-label="At a glance">
+  {{with $s.Next}}<li><a href="#{{.Anchor}}"><span class="glance-what">Working on</span><b>{{with phaseid $s.PhaseID}}{{.}} {{end}}{{$s.PhaseTitle}}</b><span>{{with .Label}}step {{.}}{{else}}its next step{{end}}</span></a></li>
+  {{else}}{{if $s.StepsTotal}}<li><a href="{{$at}}/phases{{$q}}"><span class="glance-what">Working on</span><b>Nothing</b><span>every step is done</span></a></li>{{end}}{{end}}
+  {{if $s.StepsTotal}}<li><a href="{{$at}}/phases{{$q}}"><span class="glance-what">Steps done</span><b>{{$s.StepsDone}} of {{$s.StepsTotal}}</b>{{bar $s.StepsDone $s.StepsTotal}}</a></li>{{end}}
+  {{if $s.UATTotal}}<li><a href="{{$at}}/doc/uat{{$q}}"><span class="glance-what">Acceptance tests</span><b>{{$s.UATDone}} of {{$s.UATTotal}}</b>{{bar $s.UATDone $s.UATTotal}}</a></li>{{end}}
+  {{with .V.Latest}}<li><a href="{{$at}}/releases{{$q}}"><span class="glance-what">Latest release</span><b>{{.Version}}</b><span>{{with .Date}}{{day .}}{{else}}no date{{end}}{{with $v.Unreleased}}{{if .Changes}}, {{plural .Changes "change" "changes"}} since{{end}}{{end}}</span></a></li>{{end}}
+</ul>
+<div class="mt-5 grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+  <div class="min-w-0 space-y-6">
+    <section class="panel" aria-labelledby="roadmap-h">
+      <div class="panel-h"><h2 id="roadmap-h">Roadmap</h2>{{if $s.StepsTotal}}<span class="count">{{$s.StepsDone}} / {{$s.StepsTotal}} steps</span>{{end}}</div>
+      {{if .V.Roadmap.Phases}}<ul class="phases">
+      {{$parts := .RoadmapParts}}{{with $parts.Finished}}<li class="finished"><details data-keep="roadmap-finished">
+        <summary><span class="ph-id"></span><span class="ph-title">{{plural (len .) "phase" "phases"}} finished</span><span class="ph-count">{{template "state" (args "done" "finished")}}</span></summary>
+        <ul class="phases within">{{range .}}{{template "roadmap-phase" (list $v .)}}{{end}}</ul>
+      </details></li>{{end}}
+      {{range $parts.Rest}}{{template "roadmap-phase" (list $v .)}}
       {{end}}</ul>{{else}}<p class="px-4 py-3.5 text-dim">No roadmap steps found.</p>{{end}}
     </section>
 
     <section class="panel" aria-labelledby="uat-h">
       <div class="panel-h"><h2 id="uat-h">Acceptance tests</h2>{{if $s.UATTotal}}<span class="count">{{$s.UATDone}} / {{$s.UATTotal}} ticked</span>{{end}}</div>
       {{if .V.UAT.Phases}}<ul class="phases">
-      {{range .V.UAT.Phases}}{{$done := 0}}{{range .Criteria}}{{if or .Ticked .NA}}{{$done = add $done 1}}{{end}}{{end}}
-        <li{{if eq $done (len .Criteria)}} class="finished"{{end}}><details data-keep="uat-{{.ID}}">
-          <summary><span class="ph-id">{{phaseid .ID}}</span> <span class="ph-title">{{.Title}}</span>
-            <span class="ph-count">{{pie $done (len .Criteria) "criteria met"}}</span></summary>
-          <ul class="items">{{range .Criteria}}<li id="{{.Anchor}}"{{if or .Ticked .NA}} class="finished"{{end}}>
-            {{if .Ticked}}{{template "state" (args "done" "ticked")}}{{else if .NA}}{{template "state" (args "skipped" "N/A")}}{{else}}{{template "state" (args "todo" "to do")}}{{end}}
-            {{with .Label}}<span class="item-id">{{.}}</span> {{end}}<span class="item-text">{{.Text}}</span>{{if .Automated}} <span class="auto">automated</span>{{end}}
-            {{with $v.Link "uat" .Line}}{{template "open-gh" .}}{{end}}
-          </li>{{end}}</ul>
-        </details></li>
+      {{$parts := .UATParts}}{{with $parts.Finished}}<li class="finished"><details data-keep="uat-finished">
+        <summary><span class="ph-id"></span><span class="ph-title">{{plural (len .) "group" "groups"}} fully ticked</span><span class="ph-count">{{template "state" (args "done" "finished")}}</span></summary>
+        <ul class="phases within">{{range .}}{{template "uat-phase" (list $v .)}}{{end}}</ul>
+      </details></li>{{end}}
+      {{range $parts.Rest}}{{template "uat-phase" (list $v .)}}
       {{end}}</ul>{{else}}<p class="px-4 py-3.5 text-dim">No acceptance criteria found.</p>{{end}}
     </section>
   </div>
 
   <div class="min-w-0 space-y-6">
-    {{template "recent" .Feed}}
-
-    {{if .Sync}}{{template "sync" .}}{{end}}
-
     {{if .V.Findings}}<section class="panel" aria-labelledby="checks-h">
       <div class="panel-h"><h2 id="checks-h">To check</h2><span class="count">{{if $s.Warnings}}<span class="text-warn">{{plural $s.Warnings "warning" "warnings"}}</span>{{end}}{{if and $s.Warnings $s.Infos}} · {{end}}{{if $s.Infos}}{{plural $s.Infos "note" "notes"}}{{end}}</span></div>
       <ul class="phases">{{range .V.FindingGroups}}<li><details data-keep="check-{{.Rule}}"{{if and (eq .Severity "warning") (le (len .Findings) 5)}} open{{end}}>
@@ -51,25 +65,28 @@
       </details></li>{{end}}</ul>
     </section>{{end}}
 
-    {{if .V.Readme.Facts}}<section class="panel" aria-labelledby="facts-h">
-      <div class="panel-h"><h2 id="facts-h">Facts</h2></div>
-      <dl class="facts">{{range .V.Readme.Facts}}<dt>{{.Name}}</dt><dd>{{.Value}}</dd>{{end}}</dl>
+    {{if $s.QuestionsOpen}}<section class="panel" aria-labelledby="q-h">
+      <div class="panel-h"><h2 id="q-h">Open questions</h2><span class="count">{{$s.QuestionsOpen}} of {{len .V.Spec.Questions}}</span></div>
+      <ul class="items px-4 py-2">{{range .V.Spec.Questions}}{{if not .Closed}}<li id="{{.Anchor}}"><span class="item-id">{{.Number}}</span> <span class="item-text">{{.Text}}</span>{{with $v.Link "spec" .Line}} {{template "open-gh" .}}{{end}}</li>{{end}}{{end}}</ul>
     </section>{{end}}
 
-    <section class="panel" aria-labelledby="q-h">
-      <div class="panel-h"><h2 id="q-h">Open questions</h2><span class="count">{{$s.QuestionsOpen}} of {{len .V.Spec.Questions}}</span></div>
-      {{if $s.QuestionsOpen}}<ul class="items px-4 py-2">{{range .V.Spec.Questions}}{{if not .Closed}}<li id="{{.Anchor}}"><span class="item-id">{{.Number}}</span> <span class="item-text">{{.Text}}</span>{{with $v.Link "spec" .Line}} {{template "open-gh" .}}{{end}}</li>{{end}}{{end}}</ul>
-      {{else}}<p class="px-4 py-3 text-dim">None open.</p>{{end}}
-    </section>
+    {{with .V.Latest}}<section class="panel" aria-labelledby="rel-h">
+      <div class="panel-h"><h2 id="rel-h">Latest release</h2><a class="plain-link text-[0.8rem]" href="{{$at}}/releases{{$q}}">all releases</a></div>
+      <div class="rel-brief"><p><b>{{.Version}}</b> {{with .Date}}{{day .}}{{end}}</p>{{with .Title}}<p>{{.}}</p>{{end}}<div class="prose">{{html .HTML}}</div></div>
+    </section>{{end}}
 
-    <section class="panel" aria-labelledby="adr-h">
-      {{$n := len .V.Records}}<div class="panel-h"><h2 id="adr-h">Decision records</h2><span class="count">{{if gt $n 8}}newest 8 of {{end}}{{$n}}</span></div>
-      {{if $n}}<ul class="adrs">{{range .V.Newest 8}}<li class="row-link">
+    {{template "recent" .Feed}}
+
+    {{if .V.Records}}<section class="panel" aria-labelledby="adr-h">
+      {{$n := len .V.Records}}<div class="panel-h"><h2 id="adr-h">Decision records</h2><span class="count">{{if gt $n 4}}newest 4 of {{end}}{{$n}}</span></div>
+      {{if $n}}<ul class="adrs">{{range .V.Newest 4}}<li class="row-link">
         <a href="/p/{{esc $p.Repo}}/{{esc $p.Name}}/doc/{{.Key}}{{$q}}"><span class="item-id">{{.Title}}</span> {{.ADR.Title}}</a>
         {{template "adr-status" .ADR.Status}}
       </li>{{end}}</ul>
-      {{if gt $n 8}}<p class="panel-more"><a href="/p/{{esc .P.Repo}}/{{esc .P.Name}}/decisions{{.Query}}">All {{$n}} decisions</a></p>{{end}}{{else}}<p class="px-4 py-3 text-dim">None.</p>{{end}}
-    </section>
+      {{if gt $n 4}}<p class="panel-more"><a href="/p/{{esc .P.Repo}}/{{esc .P.Name}}/decisions{{.Query}}">All {{$n}} decisions</a></p>{{end}}{{else}}<p class="px-4 py-3 text-dim">None.</p>{{end}}
+    </section>{{end}}
+
+    {{if .Sync}}{{template "sync" .}}{{end}}
   </div>
 </div>
 {{end}}{{end}}

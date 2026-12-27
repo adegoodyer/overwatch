@@ -337,3 +337,24 @@ test("the key above a doc's changes is two words in the line, not bars across th
   await page.goto("/p/example/ledger/doc/roadmap?diff=1&v=feature-search");
   for (const el of ["ins", "del"]) expect((await page.locator(`${el}.swatch`).boundingBox()).width).toBeLessThan(120);
 });
+
+test("a project's page says where it stands, with its releases and facts on pages of their own", async ({ page }) => {
+  await page.goto("/p/example/ledger");
+  const glance = page.getByRole("list", { name: "At a glance" });
+  await expect(glance).toContainText(/Steps done\s*3 of 5/);
+  await expect(glance).toContainText(/Latest release\s*v0\.2\.0\s*16 Jan 2027, 1 change since/);
+  await expect(page.locator("dl.facts")).toHaveCount(0);
+  await glance.getByRole("link", { name: /Latest release/ }).click();
+  await expect(page).toHaveURL(/\/p\/example\/ledger\/releases$/);
+  const rows = page.locator(".rels > li");
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(0)).toContainText("Not released yet");
+  await expect(rows.nth(1)).toContainText("Sign-in and Accounts");
+  await expect(rows.nth(1).getByText("a statement uploaded twice")).toBeVisible(); // the latest is open
+  await expect(rows.nth(2).getByText("the first page")).toBeHidden();
+  await rows.nth(2).locator("summary").click();
+  await expect(rows.nth(2).getByText("the first page")).toBeVisible();
+  await page.locator(".tabs").getByRole("link", { name: "Facts" }).click();
+  await expect(page.locator("dl.facts")).toContainText(/Type\s*personal service/);
+  await expect(page.locator(".tabs [aria-current=page]")).toHaveText("Facts");
+});

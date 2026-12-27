@@ -13,8 +13,8 @@ import (
 	"github.com/adegoodyer/overwatch/internal/repoconfig"
 )
 
-// Fact is one row of a README's facts table.
-type Fact struct{ Name, Value string }
+// Fact is one row of a README's facts table: its value in words, and as written with its links and code.
+type Fact struct{ Name, Value, Markdown string }
 
 // Readme is what a project's README says about it.
 type Readme struct {
@@ -63,7 +63,7 @@ func ParseReadme(src []byte, v repoconfig.Vocabulary) Readme {
 			continue
 		}
 		for _, row := range t.Rows {
-			f := Fact{Name: plain(row.cell(fact)), Value: plain(row.cell(value))}
+			f := Fact{Name: plain(row.cell(fact)), Value: plain(row.cell(value)), Markdown: row.cell(value)}
 			r.Facts = append(r.Facts, f)
 			if strings.EqualFold(f.Name, "status") && r.Status == "" {
 				said := f.Value

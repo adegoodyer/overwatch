@@ -10,6 +10,8 @@ module.exports = {
     "/p/example/ledger?v=feature-search",
     "/p/example/ledger/doc/spec",
     "/p/example/ledger/decisions",
+    "/p/example/ledger/releases",
+    "/p/example/ledger/facts",
     "/p/example/ledger/decisions?v=feature-search",
     "/p/example/ledger/doc/adr-0002",
     "/roadmaps",

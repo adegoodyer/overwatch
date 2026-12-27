@@ -65,6 +65,7 @@ type news struct {
 	asked     int
 	closed    int
 	status    string
+	releases  []string // the newest first
 }
 
 type homePage struct {
@@ -347,6 +348,10 @@ func (s *Server) news(b *board.Board, from time.Time) (out []news, edited []*boa
 			n.status = e.Text
 			continue
 		}
+		if e.Kind == "release" {
+			n.releases = append(n.releases, e.Text)
+			continue
+		}
 		m := happened.FindStringSubmatch(e.Text)
 		if m == nil {
 			continue
@@ -423,6 +428,7 @@ func (n *news) say() {
 			n.Said = append(n.Said, plural(count, one, many))
 		}
 	}
+	n.Said = append(n.Said, n.releases...)
 	for _, ph := range slices.Backward(n.Phases) {
 		n.Said = append(n.Said, ph+" finished")
 	}

@@ -4,12 +4,14 @@ import (
 	"html/template"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/adegoodyer/overwatch/internal/board"
 	"github.com/adegoodyer/overwatch/internal/boardsync"
 	"github.com/adegoodyer/overwatch/internal/diff"
+	"github.com/adegoodyer/overwatch/internal/docs"
 )
 
 // Boards is where the pages get the current board and what changed - *board.Live.
@@ -170,8 +172,11 @@ type projectPage struct {
 	Sync []boardsync.Status // how it stands with each sync target; none for a worktree's version, which is never sent
 	CSRF string
 
-	Phases     bool       // its phases are open, as a list or the map
-	Decisions  bool       // the list of decision records is open
+	Phases     bool   // its phases are open, as a list or the map
+	Decisions  bool   // the list of decision records is open
+	Tab        string // releases or facts, when one of them is open
+	Shown      []board.Release
+	Older      int        // releases left out of Shown
 	Prev, Next *board.Doc // the records either side of the open one
 }
 
@@ -188,6 +193,72 @@ func (s *Server) decisions(w http.ResponseWriter, r *http.Request) {
 	s.render(w, "decisions", p)
 }
 
+// firstReleases is how many releases the page shows before it is asked for all: a project can have hundreds.
+const firstReleases = 20
+
+// releases lists what each version brought, from the project's changelog.
+func (s *Server) releases(w http.ResponseWriter, r *http.Request) {
+	pp, ok := s.lookup(w, r)
+	if !ok {
+		return
+	}
+	pp.Tab, pp.Shown = "releases", pp.V.Releases
+	if len(pp.Shown) > firstReleases && r.URL.Query().Get("all") == "" {
+		pp.Older, pp.Shown = len(pp.Shown)-firstReleases, pp.Shown[:firstReleases]
+	}
+	p := pp.live
+	p.Title = "Releases - " + pp.P.Name
+	p.Data = pp
+	s.render(w, "releases", p)
+}
+
+// facts shows the table of facts from the project's README.
+func (s *Server) facts(w http.ResponseWriter, r *http.Request) {
+	pp, ok := s.lookup(w, r)
+	if !ok {
+		return
+	}
+	pp.Tab = "facts"
+	p := pp.live
+	p.Title = "Facts - " + pp.P.Name
+	p.Data = pp
+	s.render(w, "facts", p)
+}
+
+// parts is a doc's phases with the finished ones apart, so what is left stands out.
+type parts[T any] struct{ Finished, Rest []T }
+
+// split takes the finished phases out when there are enough of them to be worth folding into one line.
+func split[T any](all []T, finished func(T) bool) parts[T] {
+	var p parts[T]
+	for _, x := range all {
+		if finished(x) {
+			p.Finished = append(p.Finished, x)
+		} else {
+			p.Rest = append(p.Rest, x)
+		}
+	}
+	if len(p.Finished) < 2 {
+		return parts[T]{Rest: all}
+	}
+	return p
+}
+
+// RoadmapParts is the roadmap's phases, the finished ones apart.
+func (pp projectPage) RoadmapParts() any {
+	return split(pp.V.Roadmap.Phases, func(ph docs.Phase) bool { return !slices.ContainsFunc(ph.Steps, docs.Step.Open) })
+}
+
+// UATParts is the acceptance tests' phases, the ones with every criterion met apart.
+func (pp projectPage) UATParts() any {
+	return split(pp.V.UAT.Phases, func(ph docs.UATPhase) bool {
+		return !slices.ContainsFunc(ph.Criteria, func(c docs.Criterion) bool { return !c.Ticked && !c.NA })
+	})
+}
+
+// onProject is how many recent changes a project's page shows.
+const onProject = 5
+
 func (s *Server) project(w http.ResponseWriter, r *http.Request) {
 	pp, ok := s.lookup(w, r)
 	if !ok {
@@ -195,7 +266,7 @@ func (s *Server) project(w http.ResponseWriter, r *http.Request) {
 	}
 	p := pp.live
 	p.Title = pp.P.Name
-	pp.Feed = s.feed(r, s.opts.Boards.Current(), onOverview, func(e board.Event) bool { return e.Repo == pp.P.Repo && e.Project == pp.P.Name })
+	pp.Feed = s.feed(r, s.opts.Boards.Current(), onProject, func(e board.Event) bool { return e.Repo == pp.P.Repo && e.Project == pp.P.Name })
 	pp.Feed.Repos, pp.Feed.One = false, true
 	if s.opts.Sync != nil && pp.P.Main != nil && !pp.V.Worktree {
 		pp.Sync, pp.CSRF = s.opts.Sync.Status(pp.P.Repo, pp.P.Name), s.csrf
