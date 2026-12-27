@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-27
+
+### Changed
+
+- the light theme has more contrast. The menu is dark, the boxes are white on a page that is slightly off-white, and lines, grey text and selected buttons are stronger. Before, the page, the boxes and the menu were all the same white
+- in the dark theme, boxes are a shade lighter than the page, so they stand out from it. Lines are firmer and the current step is easier to see. The background is the same
+
 ## [0.12.0] - 2026-12-27
 
 ### Added

@@ -24,11 +24,12 @@
 
 /* the colours - light by default, dark when the system asks for it (unless set to light) or when set to dark */
 :root {
-  --c-page: #ffffff; --c-surface: #ffffff; --c-sunken: #f2f5f8; --c-raised: #ffffff; --c-side: #ffffff;
-  --c-line: #e2e7ec; --c-line-firm: #c3ccd6; --c-edge: #7f8d9c; --c-now: #dbe8f6; --c-sel: #f2f5f8; --c-on: #e3e9ef;
-  --c-hl: #101a24; --c-body: #33414f; --c-dim: #566473;
-  --c-brand: #101a24; --c-acc: #2f6299; --c-busy: #8cabc9; --c-wait: #c4500e;
+  --c-page: #fafafa; --c-surface: #ffffff; --c-sunken: #f0f0f1; --c-raised: #ffffff; --c-side: #282c34;
+  --c-line: #d6d7da; --c-line-firm: #b0b2b8; --c-edge: #787b82; --c-now: #dbe8f8; --c-sel: #efeff1; --c-on: #dddee2;
+  --c-hl: #111214; --c-body: #2b2d31; --c-dim: #55585e;
+  --c-brand: #111214; --c-acc: #1f5fae; --c-busy: #8cabc9; --c-wait: #c4500e;
   --c-ok: #24703f; --c-warn: #6f5600; --c-warn-bg: #fbf4d9; --c-bad: #b3261e; --c-bad-bg: rgb(179 38 30 / 0.07); --c-unknown: #97a3b0; --c-info: #ab4209; --c-info-bg: #fdeee4;
+  --c-cur: #e8f0fb;
   --gutter: 1rem;
   --f-ui: "Schibsted Grotesk", system-ui, sans-serif;
   --f-read: "Schibsted Grotesk", system-ui, sans-serif;
@@ -37,20 +38,20 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --c-page: #282c34; --c-surface: #282c34; --c-sunken: #21252b; --c-raised: #2f343e; --c-side: #21252b;
-    --c-line: #3b414d; --c-line-firm: #596273; --c-edge: #8a96a8; --c-now: #34495f; --c-sel: #2f343e; --c-on: #414855;
+    --c-page: #282c34; --c-surface: #30353f; --c-sunken: #21252b; --c-raised: #373d48; --c-side: #21252b;
+    --c-line: #474f5d; --c-line-firm: #657084; --c-edge: #929eb0; --c-now: #38506a; --c-sel: #3b424e; --c-on: #4a5261; --c-cur: #3b424e;
     --c-hl: #e9eff5; --c-body: #cdd5de; --c-dim: #a9b4c2;
-    --c-brand: #e9eff5; --c-acc: #7fb0e0; --c-busy: #5b83ab; --c-wait: #ff9d5c;
-    --c-ok: #7cc795; --c-warn: #e6cb62; --c-warn-bg: #3a3828; --c-bad: #f2938a; --c-bad-bg: rgb(242 147 138 / 0.1); --c-unknown: #6d7c8b; --c-info: #ff9d5c; --c-info-bg: #45342b;
+    --c-brand: #e9eff5; --c-acc: #8ab8e6; --c-busy: #5b83ab; --c-wait: #ff9d5c;
+    --c-ok: #7cc795; --c-warn: #e6cb62; --c-warn-bg: #3a3828; --c-bad: #f5a199; --c-bad-bg: rgb(242 147 138 / 0.1); --c-unknown: #6d7c8b; --c-info: #ff9d5c; --c-info-bg: #45342b;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --c-page: #282c34; --c-surface: #282c34; --c-sunken: #21252b; --c-raised: #2f343e; --c-side: #21252b;
-  --c-line: #3b414d; --c-line-firm: #596273; --c-edge: #8a96a8; --c-now: #34495f; --c-sel: #2f343e; --c-on: #414855;
+  --c-page: #282c34; --c-surface: #30353f; --c-sunken: #21252b; --c-raised: #373d48; --c-side: #21252b;
+  --c-line: #474f5d; --c-line-firm: #657084; --c-edge: #929eb0; --c-now: #38506a; --c-sel: #3b424e; --c-on: #4a5261; --c-cur: #3b424e;
   --c-hl: #e9eff5; --c-body: #cdd5de; --c-dim: #a9b4c2;
-  --c-brand: #e9eff5; --c-acc: #7fb0e0; --c-busy: #5b83ab; --c-wait: #ff9d5c;
-  --c-ok: #7cc795; --c-warn: #e6cb62; --c-warn-bg: #3a3828; --c-bad: #f2938a; --c-bad-bg: rgb(242 147 138 / 0.1); --c-unknown: #6d7c8b; --c-info: #ff9d5c; --c-info-bg: #45342b;
+  --c-brand: #e9eff5; --c-acc: #8ab8e6; --c-busy: #5b83ab; --c-wait: #ff9d5c;
+  --c-ok: #7cc795; --c-warn: #e6cb62; --c-warn-bg: #3a3828; --c-bad: #f5a199; --c-bad-bg: rgb(242 147 138 / 0.1); --c-unknown: #6d7c8b; --c-info: #ff9d5c; --c-info-bg: #45342b;
   color-scheme: dark;
 }
 /* the menu is in one place on every page: short pages have a scrollbar too, and a map, which has none, leaves its width free */
@@ -299,6 +300,12 @@ html:not(:has(> body.canvas)) { overflow-y: scroll; }
 
   /* the menu: a rail down the left, or a bar along the top without the width for one */
   .rail { position: sticky; top: 0; z-index: 10; border-bottom: 1px solid var(--c-line); background: var(--c-side); }
+  /* the menu is dark in the light theme too, so it takes the dark theme's colours for everything in it */
+  .rail {
+    --c-hl: #f2f5f8; --c-body: #cdd5de; --c-dim: #aeb8c5; --c-brand: #ffffff; --c-acc: #8ab8e6; --c-sel: #373d48; --c-on: #4a5261; --c-page: #1d2127;
+    --color-hl: var(--c-hl); --color-body: var(--c-body); --color-dim: var(--c-dim); --color-brand: var(--c-brand); --color-acc: var(--c-acc); --color-sel: var(--c-sel); --color-on: var(--c-on);
+    color: var(--c-body);
+  }
   .rail-in { display: flex; align-items: center; min-height: 3.75rem; padding: 0 1rem; }
   .brand { display: flex; align-items: center; gap: 0.5rem; font: 700 1.05rem var(--f-ui); letter-spacing: -0.015em; color: var(--c-hl); text-decoration: none; }
   .brand svg { width: 1.4rem; height: 1.4rem; }
@@ -417,7 +424,7 @@ html:not(:has(> body.canvas)) { overflow-y: scroll; }
   .key { display: flex; grid-column: 3 / -1; justify-content: flex-end; gap: 0.9rem; white-space: nowrap; font-size: 0.75rem; }
   .key i { display: inline-block; width: 0.9rem; height: 0.55rem; margin-right: 0.35rem; border-radius: 2px; background: var(--c-busy); }
   .key i.waiting { background: var(--c-wait); }
-  .run { position: relative; min-height: 3.7rem; border-top: 1px solid var(--c-line); background: var(--c-page); transition: background 0.15s; }
+  .run { position: relative; min-height: 3.7rem; border-top: 1px solid var(--c-line); background: var(--c-surface); transition: background 0.15s; }
   .run:hover, .run:has(a[aria-current]) { background: var(--c-sel); }
   .run:has(a[aria-current]) { box-shadow: inset 3px 0 0 var(--c-hl); }
   .run-what { min-width: 0; }
@@ -555,7 +562,7 @@ html:not(:has(> body.canvas)) { overflow-y: scroll; }
   li.finished > :not(.tick, .open-gh, details, a) { opacity: 0.68; color: var(--c-hl); }
   li.finished > :not(details) .count { color: inherit; }
   .phases > li.finished .ph-title { font-weight: 400; color: var(--c-dim); }
-  li.now { background: var(--c-sel); box-shadow: inset 3px 0 0 var(--c-acc); }
+  li.now { background: var(--c-cur); box-shadow: inset 3px 0 0 var(--c-acc); }
   li.now .pill { background: var(--c-surface); }
   li.now :is(.item-id, .count, .map-needs) { color: var(--c-body); }
   li.now :is(.item-text, .map-what a) { font-weight: 600; color: var(--c-hl); }

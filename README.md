@@ -133,7 +133,7 @@ examples/make-repo.sh /tmp/overwatch-example
 
 docker run --rm -p 127.0.0.1:8686:8080 --user "$(id -u):$(id -g)" --read-only --cap-drop ALL \
   -v /tmp/overwatch-example:/tmp/overwatch-example:ro -e OVERWATCH_CONFIG=/tmp/overwatch-example/overwatch.yaml \
-  ghcr.io/adegoodyer/overwatch:0.12.0
+  ghcr.io/adegoodyer/overwatch:0.12.1
 
 cd -
 ```
@@ -147,7 +147,7 @@ Open http://127.0.0.1:8686. To see it update, tick a step in one of the example'
    mkdir -p ~/overwatch
    cd ~/overwatch
    repo=/home/you/src/shop
-   docker run --rm -v "$repo:$repo:ro" --user "$(id -u):$(id -g)" ghcr.io/adegoodyer/overwatch:0.12.0 init "$repo" > overwatch.yaml
+   docker run --rm -v "$repo:$repo:ro" --user "$(id -u):$(id -g)" ghcr.io/adegoodyer/overwatch:0.12.1 init "$repo" > overwatch.yaml
    ```
 
 2. Read `overwatch.yaml` through and correct anything it got wrong. It finds files by their names, so it can miss one with an unusual name. [Your Repos and Docs](#your-repos-and-docs) explains the file.
