@@ -13,19 +13,16 @@ type yoursPage struct {
 	Total  int
 	Word   string
 	Notice string
-	Home   bool // no sessions are read, so this is the home page and has the recent changes
-	Feed   feed
 }
 
-// yours is the Your steps page, and the home page when no sessions are read. It lists every open step marked as the reader's own, in the default version of each project.
-func (s *Server) yours(w http.ResponseWriter, r *http.Request) {
+// yours is the Your steps page. It lists every open step marked as the reader's own, in the default version of each project.
+func (s *Server) yours(w http.ResponseWriter, _ *http.Request) {
 	p := s.livePage("Your steps")
 	b := s.opts.Boards.Current()
-	out := yoursPage{Word: s.opts.Yours, Notice: s.opts.Boards.Notice(), Home: r.URL.Path == "/"}
-	if out.Home {
-		out.Feed = s.feed(r, b, onOverview, nil)
-	}
+	out := yoursPage{Word: s.opts.Yours, Notice: s.opts.Boards.Notice()}
 	out.Ready, out.Coming = graph.Yours(b)
+	starredFirst(s, out.Ready, func(o graph.Own) bool { return s.starred(o.P) })
+	starredFirst(s, out.Coming, func(c graph.Coming) bool { return s.starred(c.Next.P) })
 	for _, c := range out.Coming {
 		out.Waits += 1 + len(c.More)
 	}

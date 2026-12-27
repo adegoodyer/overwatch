@@ -149,16 +149,20 @@ func TestSecondRepo(t *testing.T) {
 	}
 }
 
-// A project with no status, roadmap or acceptance tests is in a table of its own, and the strip says what matters now.
+// A project with no status, roadmap or acceptance tests has no plan, which the filter goes by, and the strip says what matters now.
 func TestOtherProjectsAndStrip(t *testing.T) {
 	s := worktreeServer(t)
 	body := get(t, s, "localhost:8686", "/projects").Body.String()
 	contains(t, "the overview", body, `aria-label="At a glance"`, `class="latest"`)
-	main, others, ok := strings.Cut(body, `id="others-h"`)
-	if !ok || strings.Contains(main, `class="pname" href="/p/drills/drills"`) || !strings.Contains(others, `class="pname" href="/p/drills/drills"`) {
-		t.Error("drills has only a README, so it belongs under Without a plan")
+	drills, ledger := `class="pname" href="/p/drills/drills"`, `class="pname" href="/p/example/ledger"`
+	for _, c := range []struct {
+		query         string
+		drills, ledgr bool
+	}{{"", true, true}, {"?plan=with", false, true}, {"?plan=without", true, false}, {"?plan=nonsense", true, true}} {
+		page := get(t, s, "localhost:8686", "/projects"+c.query).Body.String()
+		if strings.Contains(page, drills) != c.drills || strings.Contains(page, ledger) != c.ledgr {
+			t.Errorf("/projects%s: drills has only a README, so it has no plan, and ledger has one", c.query)
+		}
 	}
-	if strings.Contains(others, `class="pname" href="/p/example/ledger"`) || strings.Contains(others, `data-label="Steps"`) {
-		t.Error("Without a plan has more than it should")
-	}
+	contains(t, "links keep the filter", get(t, s, "localhost:8686", "/projects?plan=without").Body.String(), `plan=without&amp;sort=`)
 }

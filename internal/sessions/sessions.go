@@ -1,4 +1,4 @@
-// Package sessions reads what the Claude Code hook (hooks/claude-sessions.py) writes about each running session: one
+// Package sessions reads what the Claude Code hook (plugin/claude-sessions.py) writes about each running session: one
 // small JSON file per session in a directory of its own. Overwatch never reads Claude Code's files, which hold keys and
 // whole conversations.
 package sessions

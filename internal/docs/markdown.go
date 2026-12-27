@@ -1,4 +1,4 @@
-// Package docs reads the App Factory's docs - a README, a specification, acceptance tests, a roadmap and decision
+// Package docs reads a project's docs - a README, a specification, acceptance tests, a roadmap and decision
 // records - into what the board shows. Each doc is parsed into a syntax tree with goldmark (ADR 0007); each kind's
 // parser finds its tables by their header cells, never by line position, and keeps what it can't read as a note with
 // its line rather than dropping it or guessing.

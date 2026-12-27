@@ -1,5 +1,5 @@
 // Package prompts passes Claude Code's permission prompts to the home page and the reader's answers back. The hook
-// (hooks/claude-sessions.py) writes a file per open prompt to <dir>/asked, touches it every second while it waits and
+// (plugin/claude-sessions.py) writes a file per open prompt to <dir>/asked, touches it every second while it waits and
 // looks for the answer in <dir>/answers. The prompt stays open in Claude Code too, and the first answer counts.
 package prompts
 

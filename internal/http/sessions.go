@@ -152,7 +152,7 @@ type free struct {
 // quietAfter is how long a session that finished its turn stays among those that need the reader.
 const quietAfter = 4 * time.Hour
 
-type homePage struct {
+type sessionsPage struct {
 	Needs, Read, Working []work // Read: finished, with nothing asked
 	Quiet                []work // empty, or finished long ago: probably closed, or left for another day
 	Free                 []free
@@ -163,15 +163,21 @@ type homePage struct {
 	Feed                 feed
 }
 
-// home is the running sessions, those that need the reader first. Without a sessions directory it is the reader's steps.
-func (s *Server) home(w http.ResponseWriter, r *http.Request) {
+// sessions is the running sessions, those that need the reader first.
+func (s *Server) sessions(w http.ResponseWriter, r *http.Request) {
 	if s.opts.Sessions == nil {
-		s.yours(w, r)
+		http.Redirect(w, r, "/", http.StatusSeeOther)
 		return
 	}
 	p := s.livePage("Sessions")
-	b := s.opts.Boards.Current()
-	out := homePage{Notice: s.opts.Boards.Notice(), Feed: s.feed(r, b, onOverview, nil), Scale: newScale(r)}
+	out := s.running(r, s.opts.Boards.Current())
+	p.Data, p.Count = out, len(out.Needs)
+	s.render(w, "sessions", p)
+}
+
+// running puts the sessions in their groups and in order, the starred projects' first in each.
+func (s *Server) running(r *http.Request, b *board.Board) sessionsPage {
+	out := sessionsPage{Notice: s.opts.Boards.Notice(), Feed: s.feed(r, b, onOverview, nil), Scale: newScale(r)}
 	asked := map[string][]question{}
 	if s.opts.Prompts != nil {
 		for _, q := range s.opts.Prompts.Current() {
@@ -212,18 +218,19 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request) {
 	slices.SortStableFunc(out.Working, longest)
 	slices.SortStableFunc(out.Read, longest)
 	slices.SortStableFunc(out.Quiet, func(a, z work) int { return longest(z, a) })
-	slices.SortStableFunc(out.Needs, func(a, z work) int {
-		if a.State != z.State {
-			return strings.Compare(z.State, a.State) // waiting before idle: it is stopped halfway
-		}
-		return longest(a, z)
-	})
+	slices.SortStableFunc(out.Needs, longest)
+	for _, list := range [][]work{out.Needs, out.Read, out.Working, out.Quiet} {
+		starredFirst(s, list, func(w work) bool { return s.starred(w.P) })
+	}
+	// waiting before idle, starred or not: it is stopped halfway
+	slices.SortStableFunc(out.Needs, func(a, z work) int { return strings.Compare(z.State, a.State) })
 	for _, pr := range b.Projects {
 		if v := pr.Default(); v != nil && !taken[pr] && v.Summary.Next != nil && v.Summary.Stage != "retired" {
 			out.Free = append(out.Free, free{P: pr, V: v, Step: v.Summary.Next, URL: board.PageURL(pr, v, "") + "#" + v.Summary.Next.Anchor})
 		}
 	}
 	slices.SortStableFunc(out.Free, func(a, z free) int { return z.P.Modified().Compare(a.P.Modified()) })
+	starredFirst(s, out.Free, func(f free) bool { return s.starred(f.P) })
 	out.Runs = slices.Concat(out.Needs, out.Read, out.Working)
 	chosen := r.URL.Query().Get("open")
 	for _, list := range [][]work{out.Runs, out.Quiet} {
@@ -241,8 +248,7 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request) {
 			out.Cards = append(out.Cards, w)
 		}
 	}
-	p.Data, p.Count = out, len(out.Needs)
-	s.render(w, "sessions", p)
+	return out
 }
 
 // answer allows or denies one permission prompt, or answers its questions.
@@ -275,8 +281,8 @@ func (s *Server) answer(w http.ResponseWriter, r *http.Request) {
 	case ok:
 		s.opts.Log.Info("prompt answered", "answer", given)
 	}
-	// one that is no longer open was answered in Claude Code: the home page shows how it is now
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	// one that is no longer open was answered in Claude Code: the page shows how it is now
+	http.Redirect(w, r, "/sessions", http.StatusSeeOther)
 }
 
 // replies reads a form's answers: q0 has the options picked for the first question and t0 the words written for it, and
@@ -320,16 +326,16 @@ func (s *Server) replies(id string, form url.Values) ([]prompts.Reply, bool) {
 	return out, true
 }
 
-// dismiss takes a session off the home page until it next does something.
+// dismiss takes a session off the page until it next does something.
 func (s *Server) dismiss(w http.ResponseWriter, r *http.Request) {
 	if !s.formOK(w, r) {
 		return
 	}
-	// one that has gone or started again since the page was made needs nothing: the home page shows how it is now
+	// one that has gone or started again since the page was made needs nothing: the page shows how it is now
 	if _, err := s.opts.Sessions.Dismiss(r.PathValue("id")); err != nil {
 		s.opts.Log.Error("the dismissed sessions couldn't be saved", "error", err.Error())
 	}
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	http.Redirect(w, r, "/sessions", http.StatusSeeOther)
 }
 
 // place finds the project a session's path is in. A path can be in two repos, one inside the other as a submodule: the

@@ -1,132 +1,180 @@
 # Overwatch
 
-[![Status: work in progress](https://img.shields.io/badge/status-work_in_progress-orange)](#status)
 [![CI](https://github.com/adegoodyer/overwatch/actions/workflows/ci.yml/badge.svg)](https://github.com/adegoodyer/overwatch/actions/workflows/ci.yml)
 [![Vulnerabilities](https://github.com/adegoodyer/overwatch/actions/workflows/vulnerabilities.yml/badge.svg)](https://github.com/adegoodyer/overwatch/actions/workflows/vulnerabilities.yml)
 [![Go version](https://img.shields.io/github/go-mod/go-version/adegoodyer/overwatch)](go.mod)
 [![Go Reference](https://pkg.go.dev/badge/github.com/adegoodyer/overwatch.svg)](https://pkg.go.dev/github.com/adegoodyer/overwatch)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
-**A live board for projects you build with [Claude Code](https://claude.com/product/claude-code).** Claude Code is Anthropic's coding agent. When it works from a written plan, the plan lives in Markdown files in your repo: a specification, acceptance tests, a roadmap and decision records. Overwatch shows all of them on one page and updates it as Claude edits them.
-
-With several Claude sessions running, each in a git worktree of its own, it's hard to know how far each one has got. Overwatch reads your main checkout and every worktree, so when Claude ticks a step in any of them the board shows it within a second, long before the change is merged. You can see what each session is changing, what comes next and which steps are waiting for you.
-
-It runs as a container on your own machine with your repos mounted read-only. It needs no API key and never contacts Anthropic, and the board works just as well for docs you or another agent write. To show your running sessions too, you add a small [Claude Code hook](docs/sessions.md), a script that Claude Code runs as a session works. If you turn it on, the hook also lets you answer a session's permission prompts and questions from Overwatch.
+**A live board for projects you build with [Claude Code](https://claude.com/product/claude-code).** Claude Code is Anthropic's coding agent. When it works from a written plan, that plan is a set of Markdown files in your repo, such as a roadmap and a specification. Overwatch turns those files into one board across all your repos and updates it as Claude edits them. It also shows which of your running Claude Code sessions needs you next and lets you answer it.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/map-dark.gif">
-  <img alt="The map of an example project as its roadmap is edited: a row is ticked in the file, the step on the map turns to done, the steps that were waiting for it stop being blocked and finished phases fold into one box" src="docs/images/map-light.gif">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/tour-dark.gif">
+  <img alt="A tour of Overwatch on an example repo: the home page, a session asking for a permission that is allowed on the page, a question answered, the projects, a roadmap step ticked in a worktree and shown at once, the change itself and the project's map" src="docs/images/tour-light.gif">
 </picture>
 
-*An example project's map while steps are ticked in its roadmap. The line at the top is the row being saved.*
+*A tour with an example repo and made-up sessions, in about half a minute.*
 
-- [Status](#status)
-- [What It Does](#what-it-does)
-- [Using It with Claude Code](#using-it-with-claude-code)
+Overwatch is for anyone with more than one session or project going at once, when it's hard to remember what each one is doing and which is waiting for you. It runs on your own machine, reads your repos without ever changing them and needs no account or API key. The board also works without Claude Code, because it only needs the Markdown files.
+
+- [Features](#features)
 - [How It Works](#how-it-works)
-- [Running It](#running-it)
-- [Settings](#settings)
-- [Checks](#checks)
+- [Installing](#installing)
+  - [What You Need](#what-you-need)
+  - [Trying It on an Example](#trying-it-on-an-example)
+  - [Running It on Your Own Repos](#running-it-on-your-own-repos)
+  - [Adding Your Claude Code Sessions](#adding-your-claude-code-sessions)
+  - [Without Docker](#without-docker)
+- [Configuring](#configuring)
+  - [Your Repos and Docs](#your-repos-and-docs)
+  - [Settings](#settings)
+  - [Keeping Stars and Activity](#keeping-stars-and-activity)
+- [Using the Board](#using-the-board)
+- [Using the Command Line](#using-the-command-line)
+- [Getting Claude to Keep the Plan Up to Date](#getting-claude-to-keep-the-plan-up-to-date)
 - [Security](#security)
+- [More Documentation](#more-documentation)
 - [Contributing](#contributing)
 - [Licence](#licence)
 
-## Status
-**Work in progress - v0.10 is out: the board, live, with your running Claude Code sessions, search, checks, what to do next, a map of what needs what and board sync to another app.** It reads your repos and their worktrees, shows every project, updates open pages as the files change, finds anything in them and points out docs that have drifted. Each release added one of the parts below:
+## Features
+### Know What's Waiting for You
+The home page gathers everything that only you can move forward, from every project, starting with the earliest unfinished phase of the ones you are working on: steps only you can do, unanswered questions, finished phases to check, proposed decisions and work left unmerged. Beside it is what got done since you last looked.
 
-| Release | Adds |
-| ------- | ---- |
-| v0.1 (out) | the board: your repos, projects and worktrees found from a config file, each project's docs read and rendered, a portfolio overview and a page per project |
-| v0.2 (out) | live updates: pages change as files change, a feed of what just happened and a view of what each worktree is changing, with a diff against where its branch left the default branch |
-| v0.3 (out) | Ctrl+K search over every doc, step and criterion and checks that point out docs drifting from their layout |
-| v0.4 (out) | each project's next step and last change on the overview, sorting by any column, your own steps in one list and a page of decisions |
-| v0.5 (out) | a dependency map of phases and steps, across projects too |
-| v0.6 (out) | [board sync](docs/board-sync.md): bind a project to a kanban board in another app, so its steps become cards that follow the docs |
-| v0.7 (out) | the new name (it was called lookout), your next steps as the home page and a map that fills the window |
-| v0.8 (out) | phases as a list first with the map beside it, docs laid out as GitHub shows them and an icon |
-| v0.9 (out) | your running [Claude Code sessions](docs/sessions.md) as the home page, with their prompts answered there, `overwatch init`, more ways to lay out docs and a new look |
-| v0.10 (out) | clearer Phases, Steps and Roadmaps pages |
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/home-dark.png">
+  <img alt="The home page: a list of what waits for you, each marked Do, Decide, Check, Review, Merge or Tidy, and beside it the steps done in each project since the last visit" src="docs/images/home-light.png">
+</picture>
 
-## What It Does
-| Feature | What you get |
-| ------- | ------------ |
-| sessions | the home page: your running [Claude Code sessions](docs/sessions.md), those that need you first, then the projects nobody is working on. It needs a small hook, and without it the home page is your steps |
-| your steps | every open step that waits for you, in every project |
-| projects | a row per project with its status, current phase, acceptance criteria ticked, roadmap progress, open questions and decision records |
-| project pages | the README, specification, acceptance tests, roadmap and each decision record rendered, with progress per phase |
-| worktrees | each open worktree with its branch, the docs it changes and whether it's active and a live diff of any changed doc against where its branch left the default branch |
-| activity feed | changes as they happen, written as what changed ("step 1.4 done in feature-search"), not as file events |
-| search | Ctrl+K over everything Overwatch has read |
-| checks | warnings when a doc doesn't match the layout it's meant to follow, such as a decision record the specification doesn't list |
-| phases | phases, steps and criteria as a list or as a dependency map, a graph that fills the window and that you can pan and zoom, from an optional [`Needs` column](docs/doc-layout.md#the-needs-column) in a roadmap |
-| board sync | one-way: the docs win and the receiving app makes its board match, through [a documented interface](docs/board-sync.md) that any app can implement |
-| no database | the board is built from your repos, so a restart shows the same one. Only the activity and its settings are saved, in a folder you choose |
+### Answer Claude Code Sessions in One Place
+The Sessions page has a timeline of every running session, with those that need you at the top. When one asks for a permission or has a question, a card opens with the whole command or question and the buttons to answer it. You no longer have to look through your windows for the one that stopped. This needs a small [Claude Code plugin](#adding-your-claude-code-sessions).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/sessions-dark.png">
-  <img alt="The home page for the example repo: a timeline with a row for each running session, showing when it was working and when it was waiting for you, then the recent changes and the projects nobody is working on" src="docs/images/sessions-light.png">
+  <img alt="The Sessions page: a timeline with a row for each session, and over it a card for a session that wants to run a command, with the command, what it is for and the buttons Allow once and Deny" src="docs/images/sessions-light.png">
 </picture>
+
+### Follow Every Project's Progress
+Projects shows how far each plan has got, which phase it's in and what the next step is.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/overview-dark.png">
-  <img alt="Overwatch's Projects page for the example repo: a strip saying what the checks found and what changed last, then the projects with their status, current phase, steps done, criteria ticked, decision records, open questions and what the checks found; one is a draft that exists only in a worktree" src="docs/images/overview-light.png">
+  <img alt="The Projects page: a row per project with its status, current phase, steps done, criteria met, decision records, open questions and warnings" src="docs/images/overview-light.png">
 </picture>
+
+Each project has a page of its own with its docs rendered, its phases and steps and anything that looks wrong in its files.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/project-dark.png">
-  <img alt="A project page: the version switcher between the main checkout and a worktree, tabs for each doc, the roadmap's phases with each step's status and a link to open it on GitHub, with what changed recently and what the checks found beside them" src="docs/images/project-light.png">
+  <img alt="A project's page: a switch between the main checkout and a worktree, a tab for each doc and the roadmap's phases with each step's state" src="docs/images/project-light.png">
 </picture>
 
-## Using It with Claude Code
-Overwatch shows what is in the files, so Claude has to keep them up to date as it works. The way to ask for that is your repo's `CLAUDE.md`, the file of instructions Claude Code reads at the start of every session. This is an example to copy and change:
+### See Work Before It's Merged
+Overwatch reads every worktree as well as the main checkout. A worktree is an extra checkout of a repo, which lets several sessions work on different branches at once. When Claude ticks a step on a branch, the board shows it within a second. You can also open any doc to see what the branch changed in it.
 
-```markdown
-## Planning docs
-- each project keeps its plan in `docs/`: `01-specification.md`, `02-user-acceptance-tests.md`, `03-roadmap.md` and a decision record per choice in `docs/adr/`
-- tick a roadmap step as soon as it's done, with the date: `| ✅ 2027-01-10 | 1.1 | ...`. Do the same for each acceptance criterion it meets
-- mark a step only I can do with **you** in bold
-- work on each change in a git worktree of its own
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/changes-dark.png">
+  <img alt="The changes a worktree makes to a roadmap: two steps whose empty box became a tick with a date" src="docs/images/changes-light.png">
+</picture>
 
-Then keep Overwatch open while Claude works:
-- **Sessions**, the home page, shows which session needs you next, once [its hook](docs/sessions.md) is set up
-- **Your steps** collects the roadmap steps waiting for you, across all your projects
-- **Projects** shows each project's progress and its next step
-- **Worktrees** shows which sessions are active and what each has changed, with a live diff
-- **Activity** lists each step and criterion as it's ticked
+### Know What Comes Next
+The map draws a project's steps and what each one waits for. In this recording, the line at the top is a row being saved in the roadmap file, and the map follows it.
 
-[How Overwatch Reads Your Docs](docs/doc-layout.md) has the full layout, with an example of each file.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/map-dark.gif">
+  <img alt="A project's map while its roadmap is edited: a step is ticked in the file, turns to done on the map and the steps that waited for it stop being blocked" src="docs/images/map-light.gif">
+</picture>
+
+### And Also
+- **Search:** press Ctrl+K anywhere to find a doc, step or criterion in any project
+- **Your steps:** one list of every step that only you can do, split into those you can start now and those that still wait for something
+- **Activity:** a history of what changed, written as "step 1.4 done" and not as file names
+- **[Checks](docs/checks.md):** warnings when a project's docs disagree, such as a step that needs one that doesn't exist
+- **[Board sync](docs/board-sync.md):** sends a project's steps to a kanban board in another app and keeps them up to date
+- **Light and dark themes**, and pages that work on a phone
 
 ## How It Works
-Overwatch is one Go binary in a small container. It reads your repos through read-only mounts, at the same paths as on your machine so that each worktree's link back to its repo still works. It watches the directories that hold your docs, parses each change into a model kept in memory and sends the update to open pages. Where your docs live and how they are laid out comes from a config file, with a default layout (`docs/01-specification.md`, `docs/02-user-acceptance-tests.md`, `docs/03-roadmap.md` and `docs/adr/`) that you can change per repo. [How Overwatch Reads Your Docs](docs/doc-layout.md) explains what it takes from each file.
+1. **Your plans stay in your repos.** You and Claude write them as ordinary Markdown: a roadmap, a specification, acceptance tests and decision records. Every file is optional.
+2. **Overwatch reads them.** A config file says where your repos are and what the files are called. The repos are mounted read-only in its container.
+3. **It watches for changes.** Saving a file updates the pages you have open, with no reload.
+4. **A plugin reports your sessions**, if you install it. It writes a small file per session, which Overwatch reads.
 
-## Running It
-To try it on the example repo in this repository - six made-up projects and a worktree - with Docker and Git:
+There is no database. The board is built from your files each time it starts, so nothing on it can differ from what is in your repos.
+
+## Installing
+### What You Need
+- **Linux**, or Windows with WSL 2, the Linux system that Windows can run
+- **Docker**, or the [program by itself](#without-docker)
+- **Git repos** with plans in Markdown. [How Overwatch Reads Your Docs](docs/doc-layout.md) shows what it can read, with examples to copy
+
+**macOS isn't supported at the moment**, so there is no download for it. Overwatch is built and tested only on Linux, and two parts of it rely on that. Docker on a Mac runs containers in a virtual machine, where the file events that make the board live can get lost. The [sessions plugin](docs/sessions.md) also counts a session's background tasks through `/proc`, which macOS doesn't have, so a session that is still working could look finished. If you'd like macOS support, [open an issue](https://github.com/adegoodyer/overwatch/issues).
+
+### Trying It on an Example
+This repository has an example repo with made-up projects and a worktree. These commands copy it to `/tmp/overwatch-example` and start Overwatch on it:
 
 ```bash
 git clone https://github.com/adegoodyer/overwatch
 cd overwatch
-
-# a real git repo with a worktree, made from examples/repo and an overwatch.yaml for it
 examples/make-repo.sh /tmp/overwatch-example
 
-# the example repo mounted read-only at its own path, the config beside it; open http://127.0.0.1:8686
 docker run --rm -p 127.0.0.1:8686:8080 --user "$(id -u):$(id -g)" --read-only --cap-drop ALL \
   -v /tmp/overwatch-example:/tmp/overwatch-example:ro -e OVERWATCH_CONFIG=/tmp/overwatch-example/overwatch.yaml \
-  ghcr.io/adegoodyer/overwatch:0.10.0
+  ghcr.io/adegoodyer/overwatch:0.11.0
 
 cd -
 ```
 
-### Your Own Repos
-Overwatch needs a config file, `overwatch.yaml`, that names your repos and says where their docs are. `overwatch init` looks at a repo and writes a first one. Put the path of your repo in the first line:
+Open http://127.0.0.1:8686. To see it update, tick a step in one of the example's files, such as `/tmp/overwatch-example/apps/wallboard/docs/03-roadmap.md`, while the page is open. Ctrl+C in the terminal stops it.
+
+### Running It on Your Own Repos
+1. Make a folder for the config and let `overwatch init` write a first one. It looks at your repo for plans, and at the column names and marks they use. Put your repo's path in the third line:
+
+   ```bash
+   mkdir -p ~/overwatch
+   cd ~/overwatch
+   repo=/home/you/src/shop
+   docker run --rm -v "$repo:$repo:ro" --user "$(id -u):$(id -g)" ghcr.io/adegoodyer/overwatch:0.11.0 init "$repo" > overwatch.yaml
+   ```
+
+2. Read `overwatch.yaml` through and correct anything it got wrong. It finds files by their names, so it can miss one with an unusual name. [Your Repos and Docs](#your-repos-and-docs) explains the file.
+
+3. Copy [examples/compose.yaml](examples/compose.yaml) into the same folder. Under `volumes`, put your repo's path in place of `/home/you/src/example`, on both sides of the colon. Set `user` to what `id -u` and `id -g` print.
+
+4. Start it, then list what it read:
+
+   ```bash
+   docker compose up -d
+   docker compose exec overwatch /overwatch check
+   ```
+
+   Each line starts with `ok`, `warning` or `problem`. The lines for your projects say how many steps it found. When something is missing, the line says why and which setting to change.
+
+5. Open http://127.0.0.1:8686.
+
+A repo has to be mounted at the same path as on your machine, because each worktree refers to its repo by that path. A worktree outside the repo's folder needs a line of its own under `volumes`, and `check` names any that is missing.
+
+### Adding Your Claude Code Sessions
+The Sessions page needs a Claude Code plugin. Install it in a terminal:
 
 ```bash
-repo=/home/you/src/shop
-docker run --rm -v "$repo:$repo:ro" --user "$(id -u):$(id -g)" ghcr.io/adegoodyer/overwatch:0.10.0 init "$repo" > overwatch.yaml
+claude plugin install overwatch-sessions --marketplace adegoodyer/overwatch
 ```
 
-For a repo with a `ROADMAP.md` and a folder of decision records, the file looks like this:
+Then follow [Showing Your Claude Code Sessions](docs/sessions.md#setting-it-up) to give Overwatch the folder that the plugin writes to. The list of sessions works for Claude Code in VS Code and in a terminal. Answering prompts and opening a chat from the page work only with VS Code at the moment. Answering is off until you [turn it on](docs/sessions.md#answering-permission-prompts-and-questions).
+
+### Without Docker
+Each [release](https://github.com/adegoodyer/overwatch/releases) has the program for Linux as a `.tar.gz` and as `.deb`, `.rpm` and `.apk` packages, for `amd64` and `arm64`. With it installed, this writes a config and starts the board for this machine only on http://127.0.0.1:8686:
+
+```bash
+overwatch init ~/src/shop --out overwatch.yaml
+OVERWATCH_CONFIG=overwatch.yaml OVERWATCH_LISTEN=127.0.0.1:8686 overwatch serve
+```
+
+To build it yourself you need Go 1.27 or later. [DEVELOPMENT.md](DEVELOPMENT.md) has the steps.
+
+## Configuring
+### Your Repos and Docs
+`overwatch.yaml` names your repos and says where their plans are. This is the file for a repo with a `ROADMAP.md`, a folder of decision records and a roadmap table whose columns have names of their own:
 
 ```yaml
 repos:
@@ -139,83 +187,110 @@ repos:
       roadmap: ROADMAP.md
     links:
       file: https://github.com/you/shop/blob/main/{path}#L{line}
+
+vocabulary:                       # the words your tables use
+  columns:
+    done: [State]
+    step: [Task]
+    needs: [Depends on]
+  done: Done
+  todo: Todo
 ```
 
-Read it through and correct what it got wrong. It goes by the names of files, so it can miss one with an unusual name. [How Overwatch reads your docs](docs/doc-layout.md) covers the rest, including how to tell it about your own column names and statuses.
+You don't have to rename your files or change how you write them. A setting you leave out keeps its default, which is `docs/01-specification.md`, `docs/02-user-acceptance-tests.md`, `docs/03-roadmap.md` and `docs/adr/` in each project. [How Overwatch Reads Your Docs](docs/doc-layout.md) covers every file and [using your own layout](docs/doc-layout.md#using-your-own-layout). [Checks](docs/checks.md#changing-the-checks) shows how to turn a check off.
 
-Then copy [examples/compose.yaml](examples/compose.yaml) beside it, set the paths and start it:
-
-```bash
-docker compose up -d
-docker compose exec overwatch /overwatch check
-```
-
-The second command lists what Overwatch read from each project and what it couldn't, with the reason. The repos are mounted read-only at the same path as on your machine, because each worktree's `.git` file names its repo by that path. A worktree outside the repo's folder needs a mount of its own, and the check names any that is missing.
-
-### From Source
-To build it from source instead, with Go 1.27 or later: `go run ./cmd/build` once for the CSS and JavaScript (no Node),
-then `OVERWATCH_CONFIG=/tmp/overwatch-example/overwatch.yaml go run ./cmd/overwatch serve` serves the example on
-http://127.0.0.1:8080.
-
-## Settings
-Environment variables, checked at start-up. A bad value stops the start and names the variable.
+### Settings
+How Overwatch runs is set with environment variables, under `environment` in `compose.yaml`. Only the first is required. A bad value stops it from starting and the message names the variable.
 
 | Variable | Default | Meaning |
 | -------- | ------- | ------- |
 | `OVERWATCH_CONFIG` | - | the path of `overwatch.yaml`, which names the repos to read - required by `overwatch serve`. Its shape is in [schema/overwatch.schema.json](schema/overwatch.schema.json) and `overwatch check` reports every problem with its line |
 | `OVERWATCH_LISTEN` | `:8080` | the address to listen on, inside the container |
 | `OVERWATCH_ALLOWED_HOSTS` | `127.0.0.1:*,localhost:*,[::1]:*` | the host names Overwatch answers, as `host:port` with `*` for any port. A host beyond this machine needs `OVERWATCH_TOKEN_FILE` |
-| `OVERWATCH_POLL_INTERVAL` | `0` | how often to look for changes, such as `2s`, where file events don't reach the container (Docker Desktop on macOS and Windows can lose them). `0` uses file events. `overwatch check --events` tells you whether they arrive |
+| `OVERWATCH_POLL_INTERVAL` | `0` | how often to look for changes, such as `2s`, where file events don't reach the container (Docker Desktop can lose them). `0` uses file events. `overwatch check --events` tells you whether they arrive |
 | `OVERWATCH_TOKEN_FILE` | - | a file holding an access token of at least 32 characters (`openssl rand -hex 32`). When it is set, every page asks for the token once per browser |
 | `OVERWATCH_URL` | - | the address you open Overwatch at, such as `http://127.0.0.1:8686`, for the links on cards sent by [board sync](docs/board-sync.md) |
-| `OVERWATCH_STATE_DIR` | - | a folder Overwatch can write to, where it saves the activity, how long to keep it and the sessions you dismissed. Without it they are lost when it stops |
-| `OVERWATCH_PROMPTS_DIR` | - | the folder through which [permission prompts and questions are answered](docs/sessions.md#answering-permission-prompts-and-questions) from the home page. It needs `OVERWATCH_TOKEN_FILE` and `OVERWATCH_SESSIONS_DIR` |
-| `OVERWATCH_SESSIONS_DIR` | - | the folder [the Claude Code hook](docs/sessions.md) writes to. When it is set, the home page is your running sessions |
+| `OVERWATCH_STATE_DIR` | - | a folder Overwatch can write to, where it saves the activity, how long to keep it, the sessions you dismissed, the projects you starred, how the home page is sorted and when you last looked at it. Without it they are lost when it stops |
+| `OVERWATCH_PROMPTS_DIR` | - | the folder through which [permission prompts and questions are answered](docs/sessions.md#answering-permission-prompts-and-questions) from the Sessions page. It needs `OVERWATCH_TOKEN_FILE` and `OVERWATCH_SESSIONS_DIR` |
+| `OVERWATCH_SESSIONS_DIR` | - | the folder [the Claude Code plugin](docs/sessions.md) writes to. When it is set, Overwatch has a Sessions page |
 
-## Your Steps
-A roadmap often mixes work Claude or a colleague does with steps only you can do, such as making a token or trying a release. Mark yours with **you** in bold, in the step or in its tick cell:
-
-```markdown
-| ⬜ | 2.1 | **you - the deploy key**: made and added to the repo |
-| ⬜ | 2.4 | **release v0.2.0** - **you**: try it for a day |
-```
-
-The page **Your steps** lists every one still open, in every project, in two groups:
-
-- **Ready for you** has the steps you can start now, because everything they need is finished. A step that names nothing in its `Needs` column waits for every unfinished step above it, in earlier phases too
-- **Coming up** has the steps that still wait for something, and says what: "after 2.2 the importer" for a step of the same project or "after rollouts 1.1 one cluster" for another project's, marked **yours** when that step is yours too. Each project shows its nearest step, and "3 more" under it opens the rest. When it waits only because of the order of the roadmap, the nearest unfinished step above it is the one shown
-
-Each step shows its name, which is its text up to where it goes into detail, and your part below it: what follows the last **you** in bold. Click it for the whole text.
-
-A need written in words, such as "the new router", is shown beside the step but doesn't hold it back, because Overwatch can't tell whether it has happened. `vocabulary.yours` in `overwatch.yaml` changes the word.
-
-## Checks
-Overwatch points out where a project's docs have drifted from their layout or from each other. What it finds is on the project's page with the file and line, and counted on the Projects page. Nothing is ever hidden because of a finding.
-
-| Check | Finds | |
-| ----- | ----- | - |
-| `unreadable` | a table row or line Overwatch couldn't read, or a roadmap or acceptance tests in which it found nothing | warning |
-| `docs-for-status` | a doc missing for the project's status: `specification` needs a specification and acceptance tests, `building` a roadmap too and `live` a runbook | warning |
-| `status-behind` | a status the roadmap has overtaken: every step done but not yet `live`, or half of them done but not yet `building` | warning |
-| `adr-in-decisions` | a decision record the specification's decisions table doesn't link (unless it is superseded, withdrawn, rejected or deprecated), or a link to one that doesn't exist | warning |
-| `adr-status` | a decision record with no status or an unknown one, or still `proposed` once the project is past `specification` | warning |
-| `duplicate-ids` | a step or criterion number used twice | warning |
-| `uat-refs` | a step naming a criterion the acceptance tests don't have | warning |
-| `needs-refs` | a step whose `Needs` names a step that doesn't exist | warning |
-| `internal-links` | a link to a file or heading that isn't there | warning |
-| `design-gate-questions` | a question still open once the project is past `specification` | note |
-| `live-uat-ticked` | a phase of a `live` project with fewer than half its criteria ticked | note |
-| `step-date` | a ticked step or criterion with no date, except in a list of checkboxes | note |
-
-The statuses in this table are the built-in ones. If yours have other names, [`vocabulary.stages`](docs/doc-layout.md#using-your-own-layout) says which mean the same.
-
-Turn a check off, or change how loud it is, in `overwatch.yaml`:
+### Keeping Stars and Activity
+Your stars, the sessions you dismissed, your last visit and the history on Activity are lost on a restart until you give Overwatch a folder to keep them in. Make one with `mkdir -p -m 700 ~/.local/state/overwatch/data`, then add these lines to `compose.yaml` and run `docker compose up -d` again:
 
 ```yaml
-checks:
-  disable: [step-date]
-  severity:
-    design-gate-questions: warning # or info, which shows as a note
+    volumes:
+      - ${HOME}/.local/state/overwatch/data:/var/lib/overwatch
+    environment:
+      OVERWATCH_STATE_DIR: /var/lib/overwatch
+```
+
+## Using the Board
+The menu on the left has these pages:
+
+| Page | What you use it for |
+| ---- | ------------------- |
+| **Home** | seeing what waits for you, and what happened since you last looked |
+| **Sessions** | following and answering your Claude Code sessions. It's in the menu once the [plugin](#adding-your-claude-code-sessions) is set up |
+| **Projects** | comparing projects. Click a column's name to sort, and use **Filter and sort** to narrow the list |
+| **Roadmaps** | reading one project's roadmap after another |
+| **Phases** | every project's phases as a list or a small map, with a button to the full map |
+| **Steps** | [your own steps](docs/doc-layout.md#your-own-steps): the ones ready for you and the ones coming up |
+| **Worktrees** | what each branch is changing, and whether anyone is working on it |
+| **Activity** | what changed and when, with filters |
+| **Settings** | text size, notifications, how long to keep the activity and whether starred projects come first |
+
+- **Work down the list on Home.** Each entry leads to the place where you deal with it, and goes once the file is updated:
+  - **Do**: a step marked as yours that can start now
+  - **Decide**: an open question. One with a note as its answer, such as "after v1.0", counts as put off for later and is folded away
+  - **Check**: a phase that is built, with acceptance criteria left that no test covers
+  - **Review**: a decision record that is still proposed
+  - **Merge**: a worktree nobody has touched for a day
+  - **Tidy**: the same, with nothing in it that isn't merged
+- **Choose what comes first on Home.** The **Sort** menu has three ways:
+  - **Finish what's started**: each project's earliest unfinished phase first, starting with the projects you worked on last
+  - **Unblock the most**: what the most other steps need, going by the [Needs column](docs/doc-layout.md) of your roadmaps
+  - **By kind**: all the steps to do together, then all the decisions and so on
+
+  **Do first** on an entry keeps it at the top in any of them, until it's done or you click it again
+- **Star the projects you're working on.** Click the star beside a project's name and it comes first on every page
+- **Search with Ctrl+K**, or `/`. The arrow keys choose a result and Enter opens it
+- **Switch between branches on a project's page.** Beside **Version** are the main checkout and each worktree that changes the project. A doc that a worktree changed has **Changes**, which shows the difference
+- **Move around a map** by dragging it, and zoom with the mouse wheel. Click a step to go to it. `C` goes to the current step, `0` shows the whole map and `N` and `P` go through the steps
+- **Check the Live button at the top right.** It's green while the page is updating by itself. Click it to see when the last update came
+
+## Using the Command Line
+The `overwatch` command sets the board up and checks it. The recording starts with a roadmap whose columns have their own names. `init` writes a config that knows them, `check` lists what was read and `serve` starts the board.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/cli-dark.gif">
+  <img alt="A terminal: a roadmap with its own column names, overwatch init writing a config that knows them, overwatch check listing what was read and overwatch serve starting the board" src="docs/images/cli-light.gif">
+</picture>
+
+| Command | What it does |
+| ------- | ------------ |
+| `overwatch init <repo>...` | looks at one or more repos and prints an `overwatch.yaml` for them. `--out <file>` writes it to a file instead, but never over one that exists |
+| `overwatch check [overwatch.yaml]` | checks the settings and the config, then lists what it read from each project and what it couldn't. It exits with 1 when something is a problem |
+| `overwatch check --events` | also waits for you to save a doc, to show whether file changes reach Overwatch |
+| `overwatch serve` | starts the board |
+| `overwatch version` | prints the release |
+| `overwatch healthcheck` | exits with 0 when the board on this machine answers. The container uses it |
+| `overwatch completion <shell>` | prints tab completion for your shell |
+
+`overwatch <command> --help` lists the options. In the container, the program is `/overwatch`:
+
+```bash
+docker compose exec overwatch /overwatch check --events
+```
+
+## Getting Claude to Keep the Plan Up to Date
+Overwatch shows what is in the files, so Claude has to update them as it works. You ask for that in your repo's `CLAUDE.md`, the instructions Claude Code reads at the start of every session. This is an example to copy and change:
+
+```markdown
+## Planning docs
+- each project keeps its plan in `docs/`: `01-specification.md`, `02-user-acceptance-tests.md`, `03-roadmap.md` and a decision record per choice in `docs/adr/`
+- tick a roadmap step as soon as it's done, with the date: `| ✅ 2027-01-10 | 1.1 | ...`. Do the same for each acceptance criterion it meets
+- mark a step only I can do with **you** in bold
+- work on each change in a git worktree of its own
 ```
 
 ## Security
@@ -224,6 +299,13 @@ checks:
 - **only your docs**: it opens only the files your config's doc patterns name, inside each repo and never files such as `.env` or keys, whatever the config says
 - **no outbound connections** unless you configure a board-sync target
 - report a vulnerability privately: see [SECURITY.md](SECURITY.md)
+
+## More Documentation
+- [How Overwatch Reads Your Docs](docs/doc-layout.md): the files, tables and words it understands, with examples
+- [Showing Your Claude Code Sessions](docs/sessions.md): the plugin, what it records and answering prompts
+- [Checks](docs/checks.md): what each warning means and how to change them
+- [Board Sync](docs/board-sync.md): sending a project's steps to another app
+- [Changelog](CHANGELOG.md): what each release added
 
 ## Contributing
 Ideas, bug reports and pull requests are welcome - see [CONTRIBUTING.md](CONTRIBUTING.md) and [DEVELOPMENT.md](DEVELOPMENT.md) for building and testing.

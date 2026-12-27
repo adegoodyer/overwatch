@@ -3,12 +3,14 @@ package cli
 import (
 	"bytes"
 	"context"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	git "github.com/go-git/go-git/v5"
 
@@ -163,5 +165,35 @@ func TestInit(t *testing.T) {
 	}
 	if out, err := run(repoDir, "-o", file); err == nil || !strings.Contains(out, "is there already") {
 		t.Errorf("again: %v %s", err, out)
+	}
+}
+
+func TestStoppingDoesNotWaitForAnUnusedConnection(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := newHTTPServer("", http.NotFoundHandler())
+	unused, noted := &unusedConns{}, make(chan struct{}, 1)
+	srv.ConnState = func(c net.Conn, state http.ConnState) {
+		unused.note(c, state)
+		if state == http.StateNew {
+			noted <- struct{}{}
+		}
+	}
+	go func() { _ = srv.Serve(ln) }()
+	c, err := net.Dial("tcp", ln.Addr().String()) // as a browser does, in case it needs one
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = c.Close() }()
+	<-noted
+	start := time.Now()
+	unused.close()
+	if err := srv.Shutdown(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if took := time.Since(start); took > 2*time.Second {
+		t.Errorf("it took %s", took)
 	}
 }

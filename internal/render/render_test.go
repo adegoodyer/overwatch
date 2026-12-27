@@ -63,14 +63,14 @@ func TestPicture(t *testing.T) {
 }
 
 func TestLinksAndImages(t *testing.T) {
-	out := render(t, `See [the UAT](02-user-acceptance-tests.md#phase-1), [the factory](../../app-factory.md), [a script](../scripts/run.sh), [a site](https://example.org/x) and [here](#decisions).
+	out := render(t, `See [the UAT](02-user-acceptance-tests.md#phase-1), [the guide](../../guide.md), [a script](../scripts/run.sh), [a site](https://example.org/x) and [here](#decisions).
 
 ![local](images/a.png) ![remote](https://example.org/b.png) ![escape](../../../../../etc/passwd.png)
 `, res{})
 	h := string(out.HTML)
 	for _, want := range []string{
 		`href="/doc/apps/ledger/docs/02-user-acceptance-tests.md#phase-1"`,
-		`href="/doc/apps/app-factory.md"`,
+		`href="/doc/apps/guide.md"`,
 		`href="https://example.com/blob/apps/ledger/scripts/run.sh"`,
 		`href="https://example.org/x" rel="noopener noreferrer"`,
 		`href="#decisions"`,

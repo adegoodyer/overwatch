@@ -44,7 +44,7 @@ func get(t *testing.T, s *Server, host, path string) *httptest.ResponseRecorder 
 	return w
 }
 
-// UAT 0.7 (the app's half): the App Factory endpoints and the empty page with its footer.
+// UAT 0.7 (the app's half): the health, version and metrics endpoints and the empty page with its footer.
 func TestEndpoints(t *testing.T) {
 	s, _ := newServer(t, nil)
 	for _, tc := range []struct {

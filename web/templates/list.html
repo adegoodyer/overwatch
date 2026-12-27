@@ -1,15 +1,14 @@
 {{define "content"}}{{with .Data}}
 {{template "project-head" .}}
-<div class="mt-4 flex flex-wrap items-center gap-3">{{template "steps-view" .}}<p class="text-[0.85rem] text-dim">Every step, its state and what it needs.</p></div>
+<div class="mt-4 flex flex-wrap items-center gap-3">{{template "steps-view" .}}<p class="text-[0.85rem] text-dim">Every step, its state and what it needs.</p><button type="button" class="btn-line fold-all" data-fold-all hidden>Close all</button></div>
 {{range .List}}{{if .Rows}}{{$fold := eq .Done .Total}}<section class="panel mt-4">
-  {{if $fold}}<details class="fold" data-keep="{{.ID}}"><summary class="panel-h">{{template "state" (args "done" "done")}}<h2>{{.Label}}</h2>{{bar .Done .Total}}<span class="count">{{.Done}} / {{.Total}}</span></summary>
-  {{else}}<div class="panel-h"><h2>{{.Label}}{{if .Current}} <span class="pill acc">current</span>{{end}}</h2><span class="ph-tools">{{bar .Done .Total}}<span class="count">{{.Done}} / {{.Total}}</span></span></div>{{end}}
+  <details class="fold{{if $fold}} finished{{end}}" data-keep="{{.ID}}"{{if not $fold}} open{{end}}><summary class="panel-h">{{if $fold}}{{template "state" (args "done" "done")}}{{else if .Current}}{{template "state" (args "now" "current")}}{{else}}{{template "state" (args "todo" "to do")}}{{end}}<h2>{{.Label}}{{if .Current}} <span class="pill acc">current</span>{{end}}</h2>{{bar .Done .Total}}<span class="count">{{.Done}} / {{.Total}}</span></summary>
   <ul class="map-list">{{range .Rows}}<li class="{{if .Finish}}finished{{else if .Now}}now{{end}}">
     {{if eq .State "set aside"}}{{template "state" (args "skipped" "set aside")}}{{else if .Finish}}{{template "state" (args "done" "done")}}{{else if .Now}}{{template "state" (args "now" "current")}}{{else}}{{template "state" (args "todo" "to do")}}{{end}}
     <span class="item-id">{{.Label}}</span>
     <div class="map-what"><a href="{{.URL}}">{{.Title}}</a>
       {{if and .Needs (not .Finish)}}<span class="map-needs">needs {{range $i, $n := .Needs}}{{if $i}}, {{end}}{{$n}}{{end}}</span>{{end}}</div>
     <div class="map-tags">{{if .Now}}<span class="pill acc">current</span>{{end}}{{if .Yours}}<span class="pill">yours</span>{{end}}{{if eq .State "blocked"}}<span class="pill warn">blocked</span>{{end}}{{if .Cycle}}<span class="pill warn">in a cycle</span>{{end}}{{if eq .State "set aside"}}<span class="count">set aside</span>{{end}}</div>
-  </li>{{end}}</ul>{{if $fold}}</details>{{end}}
+  </li>{{end}}</ul></details>
 </section>{{end}}{{else}}<p class="panel mt-4 px-4 py-3 text-dim">There are no roadmap steps to list.</p>{{end}}
 {{end}}{{end}}

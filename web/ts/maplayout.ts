@@ -22,6 +22,7 @@ export interface Step {
   cycle?: boolean;
   yours?: boolean;
   finished?: boolean;
+  now?: boolean;
   url: string;
   doc: string;
   source?: string;
@@ -85,14 +86,14 @@ const fewDone = 2; // this many finished steps are left as they are in a phase s
 
 // fold puts a finished box in one unit, and the finished steps of a phase still going in another.
 // What is selected (keep) is never folded away.
-function fold(g: MapGraph, all: boolean, opened: Set<string>, keep: string): Unit[] {
+function fold(g: MapGraph, all: boolean, keep: string): Unit[] {
   const units: Unit[] = [];
   const one = (n: Step): Unit => ({ id: n.id, parent: n.box, steps: [n], fold: false, w: step.w, h: n.state === "done" ? step.done : step.h });
   const folded = (id: string, parent: string, steps: Step[]): Unit => ({ id, parent, steps, fold: true, w: step.w, h: step.fold });
   for (const b of g.boxes) {
     const mine = g.nodes.filter((n) => n.box === b.id);
     if (!mine.length) continue;
-    if (all || opened.has(b.id)) units.push(...mine.map(one));
+    if (all) units.push(...mine.map(one));
     else if (mine.every((n) => n.finished && n.id !== keep)) units.push(folded(b.id, "", mine));
     else {
       const over = mine.filter((n) => n.state === "done" && n.id !== keep);
@@ -130,8 +131,8 @@ interface Spot {
   bottom: number;
 }
 
-export function plan(g: MapGraph, on: { criteria: boolean; finished: boolean }, opened: Set<string>, keep = ""): Plan {
-  const units = fold(g, on.finished, opened, keep);
+export function plan(g: MapGraph, on: { criteria: boolean; finished: boolean }, keep = ""): Plan {
+  const units = fold(g, on.finished, keep);
   const home = new Map<string, string>();
   for (const u of units) {
     if (u.fold && !u.parent) home.set(u.id, u.id);

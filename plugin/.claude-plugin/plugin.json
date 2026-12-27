@@ -1,0 +1,25 @@
+{
+  "name": "overwatch-sessions",
+  "description": "Shows your running Claude Code sessions in Overwatch, and lets you answer their prompts there if you turn that on",
+  "author": {
+    "name": "Adrian Goodyer",
+    "url": "https://github.com/adegoodyer"
+  },
+  "homepage": "https://github.com/adegoodyer/overwatch/blob/master/docs/sessions.md",
+  "repository": "https://github.com/adegoodyer/overwatch",
+  "license": "MIT",
+  "userConfig": {
+    "answer_prompts": {
+      "type": "boolean",
+      "title": "Answer prompts from Overwatch",
+      "description": "Show permission prompts and questions from VS Code sessions in Overwatch, and accept the answer given there. Whoever can open Overwatch can then let a command run as you, so read docs/sessions.md first",
+      "default": false
+    },
+    "skip_folders": {
+      "type": "string",
+      "title": "Folders to leave out",
+      "description": "Sessions started in these folders are never shown. Put : between them, such as ~/work:~/clients",
+      "default": ""
+    }
+  }
+}

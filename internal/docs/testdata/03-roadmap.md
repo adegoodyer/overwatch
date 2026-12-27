@@ -11,7 +11,7 @@ Done when you run a week's work on a board.
 | ✓ | # | Step | UAT | Needs |
 | - | - | ---- | --- | ----- |
 | ✅ 2026-12-21 | 1.1 | **config** | 1.1, 1.5 - 1.8, X.1 (the app's half) | D.1 |
-| ⬜ | 1.2 | **boards** - done: not yet | 1.12, N.3 | 1.1, proxmox/hub#3.2, hub's sync on prod |
+| ⬜ | 1.2 | **boards** - done: not yet | 1.12, N.3 | 1.1, cluster/files#3.2, the new router |
 
 ## Later - Offline
 

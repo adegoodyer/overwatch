@@ -1,6 +1,6 @@
 // Package setup looks at a repo nobody has described yet and works out the overwatch.yaml that reads it: where its
-// projects and docs are and where it is hosted. It only reads, and only names of files: overwatch init prints what it
-// finds, for a person to correct.
+// projects and docs are, what its tables call things and where it is hosted. It goes by the names of files and opens only
+// the plans it found. It only reads: overwatch init prints what it finds, for a person to correct.
 package setup
 
 import (
@@ -20,6 +20,7 @@ import (
 	"github.com/go-git/go-git/v5/plumbing"
 	"gopkg.in/yaml.v3"
 
+	"github.com/adegoodyer/overwatch/internal/docs"
 	"github.com/adegoodyer/overwatch/internal/repoconfig"
 )
 
@@ -42,7 +43,8 @@ var recordDirs = []string{"docs/adr", "docs/adrs", "docs/decisions", "docs/archi
 	"doc/adr", "doc/adrs", "doc/decisions", "doc/architecture/decisions", "adr", "adrs", "decisions"}
 
 // projectGlobs are the folders a repo of several projects usually keeps them in.
-var projectGlobs = []string{"apps/*", "projects/*", "packages/*", "services/*", "libs/*", "modules/*", "crates/*"}
+var projectGlobs = []string{"apps/*", "projects/*", "packages/*", "services/*", "libs/*", "modules/*", "crates/*",
+	"specs/*", ".specify/specs/*", ".kiro/specs/*", "openspec/changes/*"} // a folder for each feature
 
 // Find is the docs a project has that overwatch can read, by kind and relative to it. A README is left out: every project
 // has one, so it says nothing about where the plan is.
@@ -58,7 +60,14 @@ func Find(project string) map[string]string {
 				continue
 			}
 			for _, e := range entries {
-				if e.Type().IsRegular() && k.names.MatchString(strings.ToLower(e.Name())) {
+				if !e.Type().IsRegular() || !k.names.MatchString(strings.ToLower(e.Name())) {
+					continue
+				}
+				if out[k.key] == "" {
+					out[k.key] = path.Join(dir, e.Name())
+				}
+				// of a plan.md and a tasks.md, the roadmap is the one with steps in it
+				if k.key != "roadmap" || steps(filepath.Join(project, filepath.FromSlash(dir), e.Name())) {
 					out[k.key] = path.Join(dir, e.Name())
 					break
 				}
@@ -72,6 +81,120 @@ func Find(project string) map[string]string {
 		}
 	}
 	return out
+}
+
+const biggest = 5 << 20 // as much of a plan as is worth opening
+
+func open(file string) []byte {
+	if info, err := os.Lstat(file); err != nil || !info.Mode().IsRegular() || info.Size() > biggest {
+		return nil
+	}
+	b, _ := os.ReadFile(file) //nolint:gosec // a plan in the repo init was given
+	return b
+}
+
+func steps(file string) bool {
+	src := open(file)
+	w := docs.Suggest(src, false)
+	return len(w.Columns.Step) > 0 || len(docs.ParseRoadmap(src, repoconfig.DefaultVocabulary).Phases) > 0
+}
+
+// strays are the files that look like a roadmap in a folder nobody would look in, for a person to choose from.
+func strays(root string) []string {
+	var out []string
+	_ = filepath.WalkDir(root, func(p string, e fs.DirEntry, err error) error {
+		if err != nil {
+			return nil //nolint:nilerr // a folder that can't be read has nothing to offer
+		}
+		rel, _ := filepath.Rel(root, p)
+		if e.IsDir() {
+			if rel != "." && (strings.HasPrefix(e.Name(), ".") || e.Name() == "node_modules" || e.Name() == "vendor" || strings.Count(filepath.ToSlash(rel), "/") > 2) {
+				return fs.SkipDir
+			}
+			return nil
+		}
+		if kinds[2].names.MatchString(strings.ToLower(e.Name())) && steps(p) {
+			out = append(out, filepath.ToSlash(rel))
+		}
+		if len(out) == 3 {
+			return fs.SkipAll
+		}
+		return nil
+	})
+	return out
+}
+
+// words gathers what the plans call things. They hold for every repo in the file.
+type words struct {
+	columns repoconfig.Columns
+	marks   bool
+	done    map[string]int
+	todo    map[string]int
+}
+
+func (w *words) read(project string, found map[string]string) {
+	for _, kind := range []string{"roadmap", "uat"} {
+		if found[kind] == "" {
+			continue
+		}
+		s := docs.Suggest(open(filepath.Join(project, filepath.FromSlash(found[kind]))), kind == "uat")
+		for _, c := range []struct{ to, from *[]string }{{&w.columns.ID, &s.Columns.ID}, {&w.columns.Done, &s.Columns.Done}, {&w.columns.Step, &s.Columns.Step},
+			{&w.columns.Criterion, &s.Columns.Criterion}, {&w.columns.Needs, &s.Columns.Needs}} {
+			for _, n := range *c.from {
+				if !slices.Contains(*c.to, n) {
+					*c.to = append(*c.to, n)
+				}
+			}
+		}
+		w.marks = w.marks || s.Marks
+		if s.Done != "" {
+			w.done[s.Done]++
+		}
+		if s.Todo != "" {
+			w.todo[s.Todo]++
+		}
+	}
+}
+
+func most(of map[string]int) string {
+	best := ""
+	for word, n := range of {
+		if best == "" || n > of[best] || n == of[best] && word < best {
+			best = word
+		}
+	}
+	return best
+}
+
+type outWords struct {
+	Columns map[string][]string `yaml:"columns,omitempty"`
+	Done    string              `yaml:"done,omitempty"`
+	Todo    string              `yaml:"todo,omitempty"`
+}
+
+// out is what goes in the file, or nil when the built-in words do.
+func (w *words) out() (*outWords, []string) {
+	o := outWords{Columns: map[string][]string{}}
+	for key, names := range map[string][]string{"id": w.columns.ID, "done": w.columns.Done, "step": w.columns.Step, "criterion": w.columns.Criterion, "needs": w.columns.Needs} {
+		if len(names) > 0 {
+			o.Columns[key] = names
+		}
+	}
+	var notes []string
+	if done := most(w.done); done != "" {
+		if w.marks {
+			notes = append(notes, fmt.Sprintf("some plans mark what is done with ✅ and others with %q. One file can have only one mark, so vocabulary.done is left at ✅", done))
+		} else {
+			o.Done, o.Todo = done, most(w.todo)
+			if len(w.done) > 1 {
+				notes = append(notes, fmt.Sprintf("the plans use more than one word for done. vocabulary.done is set to %q, the most common one", done))
+			}
+		}
+	}
+	if len(o.Columns) == 0 && o.Done == "" {
+		return nil, notes
+	}
+	return &o, notes
 }
 
 // the file as init writes it: only what differs from the defaults
@@ -99,12 +222,14 @@ const header = `# Overwatch's config, written by overwatch init from what it fou
 // Write makes the config for repos and returns it with notes on what a person should look at.
 func Write(dirs []string) ([]byte, []string, error) {
 	var out struct {
-		Repos []outRepo `yaml:"repos"`
+		Repos      []outRepo `yaml:"repos"`
+		Vocabulary *outWords `yaml:"vocabulary,omitempty"`
 	}
+	said := words{done: map[string]int{}, todo: map[string]int{}}
 	var notes []string
 	taken := map[string]bool{}
 	for _, dir := range dirs {
-		r, said, err := look(dir)
+		r, about, err := look(dir, &said)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -112,8 +237,10 @@ func Write(dirs []string) ([]byte, []string, error) {
 			r.Name = fmt.Sprintf("%s-%d", base[:min(len(base), 36)], n)
 		}
 		taken[r.Name] = true
-		out.Repos, notes = append(out.Repos, r), append(notes, said...)
+		out.Repos, notes = append(out.Repos, r), append(notes, about...)
 	}
+	v, about := said.out()
+	out.Vocabulary, notes = v, append(notes, about...)
 	b := strings.Builder{}
 	b.WriteString(header)
 	enc := yaml.NewEncoder(&b)
@@ -124,7 +251,7 @@ func Write(dirs []string) ([]byte, []string, error) {
 	return []byte(b.String()), notes, nil
 }
 
-func look(dir string) (outRepo, []string, error) {
+func look(dir string, said *words) (outRepo, []string, error) {
 	full, err := filepath.Abs(dir)
 	if err != nil {
 		return outRepo{}, nil, err
@@ -143,6 +270,7 @@ func look(dir string) (outRepo, []string, error) {
 	}
 
 	root := Find(full)
+	said.read(full, root)
 	var best []string // the projects in the glob that has the most with a plan
 	for _, g := range projectGlobs {
 		var with []string
@@ -158,6 +286,12 @@ func look(dir string) (outRepo, []string, error) {
 	}
 	if len(best) == 0 {
 		r.Projects, r.Docs = ".", over(root)
+		if root["roadmap"] == "" {
+			if at := strays(full); len(at) > 0 {
+				notes = append(notes, fmt.Sprintf("%s: no roadmap in the usual places, but %s has steps in it. To use one, set docs.roadmap to it", r.Name, strings.Join(at, " and ")))
+				return r, notes, nil
+			}
+		}
 		if len(root) == 0 {
 			notes = append(notes, r.Name+": no roadmap, specification, acceptance tests or decision records found. If they are there under other names, add them under docs")
 		}
@@ -166,6 +300,7 @@ func look(dir string) (outRepo, []string, error) {
 	r.Docs = over(common(best))
 	for _, m := range best {
 		has := Find(m)
+		said.read(m, has)
 		for kind, at := range has {
 			if want := pick(r.Docs, kind); want != at {
 				notes = append(notes, fmt.Sprintf("%s: %s keeps its %s at %s, not %s like the others. Give it an entry of its own under extra_projects, or rename the file", r.Name, filepath.Base(m), kind, at, want))

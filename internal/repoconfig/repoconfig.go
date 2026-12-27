@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-// Defaults: the App Factory's layout and words, which a config changes per repo or project.
+// Defaults: the layout and words Overwatch reads by itself, which a config changes per repo or project.
 var (
 	DefaultDocs = Docs{
 		Readme:  "README.md",

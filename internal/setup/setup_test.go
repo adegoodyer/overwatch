@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/adegoodyer/overwatch/internal/docs"
 	"github.com/adegoodyer/overwatch/internal/repoconfig"
 )
 
@@ -84,5 +85,60 @@ func TestNotARepo(t *testing.T) {
 		if _, _, err := Write([]string{dir}); err == nil {
 			t.Errorf("%s: no error", dir)
 		}
+	}
+}
+
+func write(t *testing.T, dir, file, text string) {
+	t.Helper()
+	p := filepath.Join(dir, file)
+	if err := os.MkdirAll(filepath.Dir(p), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(p, []byte(text), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestOtherColumnsAndWords(t *testing.T) {
+	dir := repo(t, "mono", "git@example.com:x/y.git", "README.md")
+	plan := "# Plan\n\n## Sprint 1\n\n| State | Ref | Task | Owner | Depends on |\n| - | - | - | - | - |\n| Done | 1.1 | skeleton | sam | |\n| In progress | 1.2 | canary | lee | 1.1 |\n| Not started | 1.3 | rollback | lee | 1.2 |\n"
+	write(t, dir, "services/a/docs/PLAN.md", plan)
+	write(t, dir, "services/b/docs/PLAN.md", plan)
+	c, text, notes := load(t, dir)
+	v := c.Vocabulary
+	if v.Done != "Done" || v.Todo != "Not started" || len(notes) != 0 {
+		t.Errorf("done %q, to do %q, notes %v\n%s", v.Done, v.Todo, notes, text)
+	}
+	r := docs.ParseRoadmap([]byte(plan), v)
+	if done, all := r.Progress(); done != 1 || all != 3 || len(r.Unreadable) != 0 {
+		t.Errorf("%d of %d done, %v\n%s", done, all, r.Unreadable, text)
+	}
+	if s := r.Phases[0].Steps[1]; s.ID != "1.2" || len(s.Needs) != 1 {
+		t.Errorf("%+v", s)
+	}
+
+	// a second repo with the built-in marks keeps them, and says so
+	other := repo(t, "other", "git@example.com:x/z.git", "README.md")
+	write(t, other, "ROADMAP.md", "# R\n\n## 1 - A\n\n| ✓ | Step |\n| - | - |\n| ✅ | x |\n")
+	if c, _, notes := load(t, dir, other); c.Vocabulary.Done != "✅" || len(notes) != 1 {
+		t.Errorf("done %q, notes %v", c.Vocabulary.Done, notes)
+	}
+}
+
+func TestAFolderForEachFeature(t *testing.T) {
+	dir := repo(t, "portal", "git@example.com:x/y.git", "README.md", "specs/001-login/spec.md", "specs/001-login/plan.md")
+	write(t, dir, "specs/001-login/tasks.md", "# Tasks\n\n## Phase 1: Setup\n- [x] T001 Create the project\n- [ ] T002 Lint\n")
+	c, text, _ := load(t, dir)
+	r := c.Repos[0]
+	if r.Projects != "specs/*" || r.Docs.Roadmap != "tasks.md" || r.Docs.Spec != "spec.md" {
+		t.Errorf("%s", text)
+	}
+}
+
+func TestARoadmapInAnUnusualPlace(t *testing.T) {
+	dir := repo(t, "portal", "git@example.com:x/y.git", "README.md", "notes/team/plan.md")
+	write(t, dir, "notes/team/roadmap.md", "# R\n\n- [ ] one\n")
+	if _, _, notes := load(t, dir); len(notes) != 1 || !strings.Contains(notes[0], "notes/team/roadmap.md") || strings.Contains(notes[0], "plan.md") {
+		t.Errorf("%v", notes)
 	}
 }

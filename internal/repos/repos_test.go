@@ -16,7 +16,7 @@ import (
 	"github.com/adegoodyer/overwatch/internal/repoconfig"
 )
 
-// fixture makes a repo the way the App Factory lays one out - a project with its docs on master - and a linked
+// fixture makes a repo in the default layout - a project with its docs on master - and a linked
 // worktree under .worktrees that changes the roadmap and adds a project only it has. The tests need the git binary
 // to make the worktree; overwatch itself reads it with go-git.
 func fixture(t *testing.T) (root string) {

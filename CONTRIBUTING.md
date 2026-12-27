@@ -1,6 +1,6 @@
 # Contributing
 
-Ideas, bug reports and pull requests are welcome. It's early, so comments on what's planned (the [README](README.md#status) lists it) help most.
+Ideas, bug reports and pull requests are welcome.
 
 ## Before you start
 - search the [existing issues](https://github.com/adegoodyer/overwatch/issues) first

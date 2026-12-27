@@ -1,4 +1,4 @@
-"""python3 -m unittest discover hooks - the hook run as Claude Code runs it, in a home folder of its own."""
+"""python3 -m unittest discover scripts - the hook run as Claude Code runs it, in a home folder of its own."""
 import calendar
 import json
 import os
@@ -8,7 +8,7 @@ import tempfile
 import time
 import unittest
 
-HOOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "claude-sessions.py")
+HOOK = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "plugin", "claude-sessions.py")
 
 
 class Hook(unittest.TestCase):
@@ -68,6 +68,41 @@ class Hook(unittest.TestCase):
                 return json.load(f)
         except OSError:
             return None
+
+    def test_the_plugin_takes_its_options(self):
+        def run(**options):
+            env = {"HOME": self.home, "PATH": os.environ["PATH"], "OVERWATCH_SESSIONS_DIR": self.out, "OVERWATCH_PROMPTS_DIR": self.home + "/prompts",
+                   **{"CLAUDE_PLUGIN_OPTION_" + k: v for k, v in options.items()}}
+            event = {"hook_event_name": "PermissionRequest", "session_id": "one", "cwd": self.home + "/src", "tool_name": "Bash", "tool_input": {"command": "make"}}
+            p = subprocess.Popen([sys.executable, HOOK, "--plugin"], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, env=env, text=True)
+            p.stdin.write(json.dumps(event))
+            p.stdin.close()
+            try:
+                p.wait(1.5)
+                return "ended"
+            except subprocess.TimeoutExpired:
+                p.terminate()
+                p.wait(5)
+                return "waits"
+        self.native("one", "Fix the import", self.home + "/src", status="waiting")
+        self.assertEqual(run(), "ended")  # answering prompts is off until it is asked for
+        self.assertEqual(run(ANSWER_PROMPTS="false"), "ended")
+        self.assertTrue(os.path.exists(self.out + "/one.json"))
+        self.assertEqual(run(ANSWER_PROMPTS="true"), "waits")
+        self.assertEqual(run(ANSWER_PROMPTS="true", SKIP_FOLDERS="~/work: ~/src"), "ended")
+        self.assertFalse(os.path.exists(self.out + "/one.json"))
+
+    def test_the_plugin_handles_the_same_events_as_the_guide(self):
+        top = os.path.dirname(os.path.dirname(HOOK))
+        with open(os.path.join(top, "plugin", "hooks", "hooks.json")) as f:
+            plugin = {e: (g[0].get("matcher"), g[0]["hooks"][0]["timeout"]) for e, g in json.load(f)["hooks"].items()}
+        with open(os.path.join(top, "docs", "sessions.md")) as f:
+            guide = f.read().split("## Without the Plugin")[1]
+        for event, (matcher, timeout) in plugin.items():
+            line = next(l for l in guide.splitlines() if l.strip().startswith('"' + event + '"'))
+            self.assertIn(f'"timeout": {timeout}', line)
+            self.assertEqual(matcher is None, "matcher" not in line)
+            self.assertIn(matcher or "", line)
 
     def test_a_turn(self):
         rec = self.run_hook("UserPromptSubmit", prompt="private words")

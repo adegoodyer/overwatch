@@ -52,7 +52,7 @@ func newScale(r *http.Request) scale {
 		if h == spans[0] {
 			value = ""
 		}
-		out.Choices = append(out.Choices, choice{strconv.Itoa(h) + " h", with(r, "hours", value), h == out.Hours})
+		out.Choices = append(out.Choices, choice{Label: strconv.Itoa(h) + " h", URL: with(r, "hours", value), On: h == out.Hours})
 	}
 	return out
 }

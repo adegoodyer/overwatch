@@ -21,6 +21,8 @@ type mapPage struct {
 }
 
 type mapList struct {
+	P      *board.Project // on the page of every project, as is MapURL, its map with every step
+	MapURL string
 	graph.Box
 	Rows []mapRow
 }
@@ -46,6 +48,15 @@ func movedTo(old, now string) http.HandlerFunc {
 	}
 }
 
+// under is a page below a project's own, in one version of it.
+func under(p *board.Project, v *board.View, page string) string {
+	path, query, found := strings.Cut(board.PageURL(p, v, ""), "?")
+	if found {
+		query = "?" + query
+	}
+	return path + "/" + page + query
+}
+
 func (s *Server) projectSteps(w http.ResponseWriter, r *http.Request, view string) {
 	pp, ok := s.lookup(w, r)
 	if !ok {
@@ -53,13 +64,7 @@ func (s *Server) projectSteps(w http.ResponseWriter, r *http.Request, view strin
 	}
 	pp.Phases = true
 	g := graph.Project(s.opts.Boards.Current(), pp.P, pp.V)
-	at := func(page string) string {
-		path, query, found := strings.Cut(board.PageURL(pp.P, pp.V, ""), "?")
-		if found {
-			query = "?" + query
-		}
-		return path + "/" + page + query
-	}
+	at := func(page string) string { return under(pp.P, pp.V, page) }
 	p := pp.live
 	p.Title = phasesTitle(view) + " - " + pp.P.Name
 	s.renderSteps(w, view, p, mapPage{MapURL: at("phases/map"), ListURL: at("phases"), GraphURL: at("graph.json"), Criteria: len(g.Criteria) > 0, List: listed(g), projectPage: pp})
@@ -68,7 +73,19 @@ func (s *Server) projectSteps(w http.ResponseWriter, r *http.Request, view strin
 // phases is every project's phases, each project as a list or a small map.
 func (s *Server) phases(w http.ResponseWriter, _ *http.Request) {
 	p := s.livePage("Phases")
-	p.Data = listed(graph.Portfolio(s.opts.Boards.Current()))
+	b := s.opts.Boards.Current()
+	list := listed(graph.Portfolio(b))
+	byID := map[string]*board.Project{}
+	for _, pr := range b.Projects {
+		byID[pr.ID] = pr
+	}
+	for i := range list {
+		if pr := byID[list[i].Group]; pr != nil {
+			list[i].P, list[i].MapURL = pr, under(pr, pr.Default(), "phases/map")
+		}
+	}
+	starredFirst(s, list, func(l mapList) bool { return s.starred(l.P) })
+	p.Data = list
 	s.render(w, "phases", p)
 }
 

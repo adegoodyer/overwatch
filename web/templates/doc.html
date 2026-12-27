@@ -19,7 +19,7 @@
   </div>{{end}}
   {{if .Doc.Problem}}<p class="notes" role="note">This doc is {{.Doc.Problem}}.</p>{{else if .Diff}}
   {{if not .Doc.Base}}<p>This doc is new in this worktree, so all of it is a change.</p>
-  {{else if .Hunks}}<p class="mb-3 text-[0.85rem] text-dim">Against where the branch left the default branch: <ins class="key">added</ins> <del class="key">removed</del></p>
+  {{else if .Hunks}}<p class="mb-3 text-[0.85rem] text-dim">Against where the branch left the default branch: <ins class="swatch">added</ins> <del class="swatch">removed</del></p>
   {{range .Hunks}}<section class="hunk" aria-label="From line {{.Line}}"><h2>line {{.Line}}</h2><pre>{{range .Parts}}{{if eq .Op "del"}}<del>{{.Text}}</del>{{else if eq .Op "ins"}}<ins>{{.Text}}</ins>{{else}}{{.Text}}{{end}}{{end}}</pre></section>{{end}}
   {{else}}<p>Only the spacing changed.</p>{{end}}
   {{else}}<div class="prose">{{html .Doc.HTML}}</div>{{end}}

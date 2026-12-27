@@ -13,6 +13,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -22,13 +23,16 @@ import (
 	"github.com/adegoodyer/overwatch/internal/boardsync"
 	"github.com/adegoodyer/overwatch/internal/config"
 	"github.com/adegoodyer/overwatch/internal/http"
+	"github.com/adegoodyer/overwatch/internal/order"
 	"github.com/adegoodyer/overwatch/internal/prompts"
 	"github.com/adegoodyer/overwatch/internal/repoconfig"
 	"github.com/adegoodyer/overwatch/internal/selfcheck"
 	"github.com/adegoodyer/overwatch/internal/sessions"
 	"github.com/adegoodyer/overwatch/internal/setup"
+	"github.com/adegoodyer/overwatch/internal/stars"
 	"github.com/adegoodyer/overwatch/internal/statefile"
 	"github.com/adegoodyer/overwatch/internal/version"
+	"github.com/adegoodyer/overwatch/internal/visits"
 )
 
 // shutdownTimeout is how long in-flight requests get after SIGTERM; Docker's stop timeout must be longer.
@@ -129,8 +133,8 @@ func initCmd() *cobra.Command {
 		Use:   "init <repo>...",
 		Short: "Look at your repos and write an overwatch.yaml for them",
 		Long: `Look at one or more git repos and print an overwatch.yaml for them: where their projects, roadmaps,
-specifications, acceptance tests and decision records are and where they are hosted. It reads only the names of
-files and changes nothing in a repo. With --out it writes a file, unless there is one of that name already.`,
+specifications, acceptance tests and decision records are and where they are hosted. It opens the plans it
+finds to learn the column names and marks they use, and changes nothing in a repo. With --out it writes a file, unless there is one of that name already.`,
 		Args: cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			fail := func(err error) error {
@@ -302,11 +306,30 @@ func serve(ctx context.Context, cfg config.Config, rc *repoconfig.Config, v vers
 			log.Error("the saved activity can't be read", "error", err.Error())
 		}
 	}
-	sync := boardsync.New(boardsync.Options{Config: rc, Boards: live, Self: cfg.URL, Log: log, Changed: live.Touch})
+	syncer := boardsync.New(boardsync.Options{Config: rc, Boards: live, Self: cfg.URL, Log: log, Changed: live.Touch})
 	b := live.Current()
 	log.Info("board built", "projects", len(b.Projects), "warnings", len(b.Warnings), "ms", time.Since(start).Milliseconds())
 	opts := http.Options{Version: v, Log: log, AllowedHosts: cfg.AllowedHosts, Footer: rc.Footer, LinkLabel: rc.LinkLabel, Token: cfg.Token,
 		Boards: live, Images: live, Statuses: rc.Vocabulary.Statuses, Yours: rc.Vocabulary.Yours, RepoInfo: repoInfo(rc), Targets: targetInfo(rc)}
+	starred := &stars.Store{Changed: live.Touch}
+	if cfg.StateDir != "" {
+		if err := starred.Remember(filepath.Join(cfg.StateDir, "stars.json")); err != nil {
+			log.Error("the stars can't be read", "error", err.Error())
+		}
+	}
+	opts.Stars = starred
+	opts.Order = &order.Store{Changed: live.Touch}
+	if cfg.StateDir != "" {
+		if err := opts.Order.Remember(filepath.Join(cfg.StateDir, "order.json")); err != nil {
+			log.Error("the home page's order can't be read", "error", err.Error())
+		}
+	}
+	opts.Visits = &visits.Store{}
+	if cfg.StateDir != "" {
+		if err := opts.Visits.Remember(filepath.Join(cfg.StateDir, "visits.json")); err != nil {
+			log.Error("the last visit can't be read", "error", err.Error())
+		}
+	}
 	var running *sessions.Reader
 	if cfg.SessionsDir != "" {
 		running = sessions.New(cfg.SessionsDir, log, live.Touch)
@@ -326,8 +349,8 @@ func serve(ctx context.Context, cfg config.Config, rc *repoconfig.Config, v vers
 		asking = prompts.New(cfg.PromptsDir, log, live.Touch)
 		opts.Prompts = asking
 	}
-	if sync != nil { // a nil *Service in the interface wouldn't be nil
-		opts.Sync = sync
+	if syncer != nil { // a nil *Service in the interface wouldn't be nil
+		opts.Sync = syncer
 	}
 	s, err := http.New(opts)
 	if err != nil {
@@ -335,6 +358,8 @@ func serve(ctx context.Context, cfg config.Config, rc *repoconfig.Config, v vers
 		return err
 	}
 	srv := newHTTPServer(cfg.Listen, s.Handler())
+	unused := &unusedConns{}
+	srv.ConnState = unused.note
 	ln, err := net.Listen("tcp", cfg.Listen)
 	if err != nil {
 		log.Error("listen", "error", err.Error())
@@ -349,8 +374,8 @@ func serve(ctx context.Context, cfg config.Config, rc *repoconfig.Config, v vers
 	if asking != nil {
 		go asking.Run(ctx)
 	}
-	if sync != nil {
-		go sync.Run(ctx)
+	if syncer != nil {
+		go syncer.Run(ctx)
 	}
 	errs := make(chan error, 1)
 	go func() { errs <- srv.Serve(ln) }()
@@ -361,6 +386,7 @@ func serve(ctx context.Context, cfg config.Config, rc *repoconfig.Config, v vers
 	}
 	s.ShutDown()
 	log.Info("shutting down")
+	unused.close()
 	sctx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
 	defer cancel()
 	if err := srv.Shutdown(sctx); err != nil {
@@ -370,6 +396,39 @@ func serve(ctx context.Context, cfg config.Config, rc *repoconfig.Config, v vers
 		return err
 	}
 	return nil
+}
+
+// unusedConns are the connections nothing has been sent on yet. A browser opens one in case it needs it, and Shutdown
+// would wait 5 seconds for each to be used.
+type unusedConns struct {
+	mu     sync.Mutex
+	open   map[net.Conn]bool
+	closed bool
+}
+
+func (u *unusedConns) note(c net.Conn, state nethttp.ConnState) {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	switch {
+	case state != nethttp.StateNew:
+		delete(u.open, c)
+	case u.closed:
+		_ = c.Close()
+	default:
+		if u.open == nil {
+			u.open = map[net.Conn]bool{}
+		}
+		u.open[c] = true
+	}
+}
+
+func (u *unusedConns) close() {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	u.closed = true
+	for c := range u.open {
+		_ = c.Close()
+	}
 }
 
 // newHTTPServer never ships the zero-value server: every timeout is set. The live stream lifts them for its own

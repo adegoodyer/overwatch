@@ -157,7 +157,7 @@ func watches(ctx context.Context, r *Report, snap *repos.Snapshot, wait time.Dur
 			r.add(Warn, "file events: the watch failed (%v) - set OVERWATCH_POLL_INTERVAL=2s", err)
 			return
 		case <-timer.C:
-			r.add(Warn, "file events: none in %s - if a doc was saved, events don't reach Overwatch here (common with Docker Desktop on macOS or Windows); set OVERWATCH_POLL_INTERVAL=2s", wait)
+			r.add(Warn, "file events: none in %s - if a doc was saved, events don't reach Overwatch here (common with Docker Desktop); set OVERWATCH_POLL_INTERVAL=2s", wait)
 			return
 		case <-ctx.Done():
 			return

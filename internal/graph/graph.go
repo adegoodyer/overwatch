@@ -59,8 +59,8 @@ type Node struct {
 	Cycle   bool     `json:"cycle,omitempty"` // it waits on itself, through the steps it needs
 	Yours   bool     `json:"yours,omitempty"`
 	Finish  bool     `json:"finished,omitempty"`
-	Now     bool     `json:"-"` // where the work is
-	Count   string   `json:"-"` // a phase's steps done: "3 / 5"
+	Now     bool     `json:"now,omitempty"` // where the work is
+	Count   string   `json:"-"`             // a phase's steps done: "3 / 5"
 	Done    int      `json:"-"`
 	Total   int      `json:"-"`
 	URL     string   `json:"url"`

@@ -62,7 +62,11 @@ for (const scheme of ["light", "dark"]) {
     // the last run's edits have been put back, but the page may have been drawn just before that
     const drawn = () => map.evaluate((el) => JSON.stringify(el._cyreg.cy.nodes().map((n) => n.data("label"))));
     await expect.poll(drawn, { timeout: 5000 }).toMatch(/2\.2 on-call rota\\nto do/);
-    await page.click("[data-map=fit]");
+    const whole = async () => {
+      await map.dispatchEvent("keydown", { key: "0" }); // without the outline that focus has
+      await page.waitForTimeout(400);
+    };
+    await whole();
 
     let frame = 0;
     const shoot = async (ms) => {
@@ -83,7 +87,7 @@ for (const scheme of ["light", "dark"]) {
         await shoot(900);
         writeFileSync(doc(project), text.replace(row, row.replace("⬜", `✅ ${date}`)));
         await expect.poll(drawn, { timeout: 5000 }).not.toBe(was);
-        await page.locator("[data-map=fit]").dispatchEvent("click"); // without scrolling to it
+        await whole();
         await shoot(project === edits.at(-1)[0] && id === edits.at(-1)[1] ? 3500 : 1700);
       }
     } finally {

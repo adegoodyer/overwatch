@@ -1,4 +1,4 @@
-{{define "mine-row"}}<div class="row-link"><a href="{{.URL}}"><span class="mine-at"><b>{{.P.Name}}</b>{{with .Step.Label}} <span class="item-id">{{.}}</span>{{end}}</span><span class="mine-name">{{.Step.Name}}</span>{{with .Step.Part}}<span class="mine-part">{{.}}</span>{{end}}</a>
+{{define "mine-row"}}<div class="row-link"><a href="{{.URL}}"><span class="mine-at">{{template "star-mark" .P}}<b>{{.P.Name}}</b>{{with .Step.Label}} <span class="item-id">{{.}}</span>{{end}}</span><span class="mine-name">{{.Step.Name}}</span>{{with .Step.Part}}<span class="mine-part">{{.}}</span>{{end}}</a>
   {{- range .After}}<span class="mine-after"><span>Waits for {{with .Project}}{{.}} {{end}}{{with .Step.Label}}{{.}} {{end}}{{.Step.Name}}</span>{{if .Step.Yours}} <span class="pill acc">yours</span>{{end}}</span>{{end}}{{range .Step.Notes}}<span class="mine-after"><span>Needs {{.}}</span></span>{{end}}</div>{{end}}
 {{define "content"}}{{with .Data}}
 <h1 class="page-title">Your steps</h1>
@@ -16,5 +16,4 @@
     <ul>{{$phase := ""}}{{range .}}{{if ne .Phase $phase}}{{$phase = .Phase}}<li class="mine-phase">{{.Phase}}</li>{{end}}<li>{{template "mine-row" .}}</li>{{end}}</ul></details>{{end}}</li>{{end}}</ul>
 </section>{{end}}
 </div>{{else}}<p class="panel mt-4 px-4 py-3.5">None. Start something in bold with "{{.Word}}" in a roadmap step, such as <code>**{{.Word}} - try the release**</code>, and it shows here until it is ticked.</p>{{end}}
-{{if .Home}}<div class="mt-6">{{template "recent" .Feed}}</div>{{end}}
 {{end}}{{end}}

@@ -14,6 +14,7 @@ type Own struct {
 	Step  docs.Step
 	URL   string
 	After []Wait // empty when the step can start
+	Holds int    // how many unfinished steps need it, directly or through others
 }
 
 // Wait is an unfinished step that another waits for.
@@ -32,6 +33,14 @@ type Coming struct {
 // those that can't.
 func Yours(b *board.Board) (ready []Own, coming []Coming) {
 	x := read(b, nil, nil)
+	needed := map[*step][]*step{} // the unfinished steps that name each one
+	for _, s := range x.ordered {
+		for _, n := range s.needs {
+			if s.Open() {
+				needed[n] = append(needed[n], s)
+			}
+		}
+	}
 	for _, p := range b.Projects {
 		var wait []Own
 		steps := x.steps[p.ID]
@@ -41,6 +50,7 @@ func Yours(b *board.Board) (ready []Own, coming []Coming) {
 			}
 			o := Own{P: p, Phase: s.v.Roadmap.Phases[s.phase].Title, Step: s.Step, URL: board.PageURL(p, s.v, "") + "#" + s.Anchor, After: s.after(steps[:i])}
 			if len(o.After) == 0 {
+				o.Holds = s.holds(needed)
 				ready = append(ready, o)
 			} else {
 				wait = append(wait, o)
@@ -51,6 +61,21 @@ func Yours(b *board.Board) (ready []Own, coming []Coming) {
 		}
 	}
 	return ready, coming
+}
+
+// holds counts the steps that can't finish before this one. Only the Needs column counts: the order of a roadmap says
+// little about what really waits.
+func (s *step) holds(needed map[*step][]*step) int {
+	seen := map[*step]bool{s: true}
+	for next := []*step{s}; len(next) > 0; next = next[1:] {
+		for _, n := range needed[next[0]] {
+			if !seen[n] {
+				seen[n] = true
+				next = append(next, n)
+			}
+		}
+	}
+	return len(seen) - 1
 }
 
 // after is what the step waits for: the unfinished steps it needs or, when it doesn't say, the nearest unfinished step

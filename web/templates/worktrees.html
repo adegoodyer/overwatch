@@ -10,7 +10,7 @@
   <tbody>{{range .Worktrees}}<tr>
     <th scope="row"><span class="pname">{{.C.Name}}</span>{{if .Active}} <span class="pill s-live">active</span>{{end}}
       <small class="block text-dim">{{if $latest}}{{.C.Repo}} · {{end}}{{if .C.Branch}}<code>{{.C.Branch}}</code>{{else}}no branch{{end}}</small></th>
-    <td data-label="Changed projects">{{range .Projects}}<a class="changed" href="/p/{{esc .P.Repo}}/{{esc .P.Name}}?v={{qesc .V.Checkout}}">{{.P.Name}} - {{if .P.Draft}}draft{{else}}{{plural (len .V.Changed) "doc" "docs"}}{{end}}</a>{{else}}<span class="text-dim">none</span>{{end}}</td>
+    <td data-label="Changed projects">{{range .Projects}}<a class="changed" href="/p/{{esc .P.Repo}}/{{esc .P.Name}}?v={{qesc .V.Checkout}}">{{template "star-mark" .P}}{{.P.Name}} - {{if .P.Draft}}draft{{else}}{{plural (len .V.Changed) "doc" "docs"}}{{end}}</a>{{else}}<span class="text-dim">none</span>{{end}}</td>
     <td data-label="Last change">{{when .C.Active}}</td>
     <td data-label="Last commit"><code>{{.C.Head}}</code> {{.C.Subject}}<small class="block text-dim">{{when .C.HeadTime}}</small></td>
   </tr>{{end}}</tbody>

@@ -224,7 +224,7 @@ func score(e *Entry, words []string) int {
 		case e.Kind == KindProject && e.text == w:
 			total += 50
 		case w == e.project:
-			total += 30 // "hub 5.1" is hub's, not another project's step that mentions hub
+			total += 30 // "ledger 5.1" is ledger's, not another project's step that mentions ledger
 		case i == 0 || strings.Contains(e.text, " "+w):
 			total += 10
 		case i > 0:

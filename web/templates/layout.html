@@ -23,10 +23,9 @@
       <svg class="size-[1.1rem]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="4.500" width="17" height="15" rx="2"/><path d="M9.500 4.500v15"/></svg>
     </button></div>
     <nav class="site-nav" id="site-nav" aria-label="Pages">
-     {{if .Runs}}
       <div class="grp" role="group" aria-labelledby="nav-now"><span class="grp-h" id="nav-now">Now</span>
-        <a href="/"{{if eq .Title "Sessions"}} aria-current="page"{{end}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M7 12h13M4 17h7"/></svg><span>Sessions</span></a></div>
-      {{end}}
+        <a href="/"{{if eq .Title "Home"}} aria-current="page"{{end}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg><span>Home</span></a>
+        {{if .Runs}}<a href="/sessions"{{if eq .Title "Sessions"}} aria-current="page"{{end}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M7 12h13M4 17h7"/></svg><span>Sessions</span></a>{{end}}</div>
       <div class="grp" role="group" aria-labelledby="nav-plan"><span class="grp-h" id="nav-plan">Plan</span>
         <a href="/projects"{{if eq .Title "Projects"}} aria-current="page"{{end}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span>Projects</span></a>
         <a href="/roadmaps"{{if eq .Title "Roadmaps"}} aria-current="page"{{end}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/></svg><span>Roadmaps</span></a>

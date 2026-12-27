@@ -53,7 +53,8 @@ func roadmapURL(p *board.Project, checkout string) string {
 	return u
 }
 
-// roadmaps is every project's roadmap to read: a list of them, and beside it the one chosen or else the first.
+// roadmaps is every project's roadmap to read: a list of them, and beside it the one chosen or else the first, which is a starred
+// one if there is any.
 func (s *Server) roadmaps(w http.ResponseWriter, r *http.Request) {
 	p := s.livePage("Roadmaps")
 	b := s.opts.Boards.Current()
@@ -61,6 +62,7 @@ func (s *Server) roadmaps(w http.ResponseWriter, r *http.Request) {
 	slices.SortStableFunc(all, func(a, z *board.Project) int {
 		return strings.Compare(strings.ToLower(a.Name), strings.ToLower(z.Name)) // two with one name stay in order of their repos
 	})
+	starredFirst(s, all, s.starred)
 	out := roadmapsPage{Picked: r.PathValue("project") != ""}
 	var open *board.Project
 	if out.Picked {

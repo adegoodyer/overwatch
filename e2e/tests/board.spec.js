@@ -3,7 +3,7 @@ const { test, expect } = require("@playwright/test");
 test("the overview lists every example project with its status", async ({ page }) => {
   await page.goto("/projects");
   const rows = page.locator("table.projects tbody tr");
-  await expect(rows).toHaveCount(6);
+  await expect(rows).toHaveCount(7);
   await expect(page.locator('a.pname[href="/p/example/ledger"]')).toBeVisible();
   await expect(rows.filter({ hasText: "ledger" }).locator(".pill")).toHaveText("building");
   await expect(rows.filter({ hasText: "certs" }).locator(".pill")).toHaveText("live");
@@ -94,7 +94,7 @@ test("the filters are behind a button, and one that is on can be removed without
   await expect(page).toHaveURL(/\?status=live$/);
   await expect(rows).toHaveCount(2);
   await page.getByRole("link", { name: /status: live/ }).click();
-  await expect(rows).toHaveCount(6);
+  await expect(rows).toHaveCount(7);
 });
 
 test("a heading sorts, says which way and turns round", async ({ page }) => {
@@ -102,14 +102,14 @@ test("a heading sorts, says which way and turns round", async ({ page }) => {
   const heading = (name) => page.locator("table.projects").getByRole("columnheader", { name });
   const names = () => page.locator("table.projects a.pname").allInnerTexts();
   await expect(heading("Project")).toHaveAttribute("aria-sort", "ascending");
-  expect(await names()).toEqual(["beacon", "certs", "drills", "ledger", "rollouts", "wallboard"]);
+  expect(await names()).toEqual(["beacon", "certs", "drills", "ledger", "rollouts", "shared", "wallboard"]);
   await heading("Steps").getByRole("link").click();
   await expect(heading("Steps")).toHaveAttribute("aria-sort", "descending");
   await expect(heading("Steps")).toContainText("↓");
-  expect(await names()).toEqual(["certs", "rollouts", "ledger", "wallboard", "beacon", "drills"]); // no roadmap comes last
+  expect(await names()).toEqual(["certs", "rollouts", "ledger", "wallboard", "beacon", "drills", "shared"]); // no roadmap comes last
   await heading("Steps").getByRole("link").click();
   await expect(heading("Steps")).toHaveAttribute("aria-sort", "ascending");
-  expect(await names()).toEqual(["wallboard", "ledger", "rollouts", "certs", "beacon", "drills"]);
+  expect(await names()).toEqual(["wallboard", "ledger", "rollouts", "certs", "beacon", "drills", "shared"]);
 });
 
 test("a row shows the project's next step, which opens there", async ({ page }) => {
@@ -121,15 +121,25 @@ test("a row shows the project's next step, which opens there", async ({ page }) 
   await expect(page.locator(":target")).toContainText("CSV import");
 });
 
-test("a project without a roadmap or acceptance tests is in a table of its own", async ({ page }) => {
-  await page.goto("/projects");
-  const rows = page.locator("table.others tbody tr");
-  await expect(rows).toHaveCount(1);
-  await expect(rows).toContainText("shared");
+test("projects without a plan are listed too, and the filter can leave them out or show only them", async ({ page }) => {
   await page.goto("/projects?sort=-decisions");
-  await expect(page.locator("table.others th[aria-sort]")).toHaveText(/Decisions/);
-  await page.goto("/projects?status=live");
-  await expect(rows).toHaveCount(0);
+  const rows = page.locator("table.projects tbody tr");
+  const shared = rows.filter({ has: page.locator("a.pname", { hasText: "shared" }) });
+  await expect(rows).toHaveCount(7);
+  await expect(shared).toHaveCount(1);
+  const pick = async (name) => {
+    await page.locator(".menu summary").click();
+    await page.locator(".filters").getByRole("link", { name }).click();
+  };
+  await pick(/^With a plan/);
+  await expect(page).toHaveURL(/plan=with&sort=-decisions$/); // the sort stays
+  await expect(rows).toHaveCount(6);
+  await expect(shared).toHaveCount(0);
+  await pick(/^Without a plan/);
+  await expect(rows).toHaveCount(1);
+  await expect(shared).toHaveCount(1);
+  await page.getByRole("link", { name: /^without a plan/ }).click(); // the filter that is on
+  await expect(rows).toHaveCount(7);
 });
 
 test("the strip leads to the projects with warnings", async ({ page }) => {
@@ -139,7 +149,7 @@ test("the strip leads to the projects with warnings", async ({ page }) => {
   await expect(page).toHaveURL(/\?checks=warnings$/);
   await expect(page.locator("a.pname").filter({ hasText: "rollouts" })).toBeVisible();
   const [, projects] = (await strip.textContent()).match(/in (\d+) projects?/);
-  expect(Number(projects)).toBeLessThan(6); // so the filter has something to leave out
+  expect(Number(projects)).toBeLessThan(7); // so the filter has something to leave out
   await expect(page.locator("a.pname")).toHaveCount(Number(projects));
   await page.locator("table.projects th").filter({ hasText: "Steps" }).getByRole("link").click();
   await expect(page).toHaveURL(/checks=warnings&sort=-steps/);
@@ -166,9 +176,9 @@ test("on a wide screen nothing runs into the arrow or wraps", async ({ page }) =
   }
 });
 
-test("home has the sessions that need you first, each with its timeline, and opens a card for the one chosen", async ({ page }) => {
+test("Sessions has those that need you first, each with its timeline, and opens a card for the one chosen", async ({ page }) => {
   await page.goto("/projects");
-  await page.locator(".brand").click();
+  await page.locator(".site-nav").getByRole("link", { name: "Sessions" }).click();
   await expect(page.locator("h1")).toHaveText("Sessions");
   await expect(page.locator(".site-nav [aria-current]")).toHaveText("Sessions");
   const run = page.locator(".run");
@@ -204,7 +214,7 @@ test("your steps are split into those you can start and those that wait, which s
   await page.goto("/yours"); // where it was up to v0.6
   await expect(page).toHaveURL(/\/steps$/);
   await expect(page.locator("h1")).toHaveText("Your steps");
-  await expect(page.locator(".site-nav a")).toHaveText(["Sessions", "Projects", "Roadmaps", "Phases", "Steps", "Worktrees", "Activity"]);
+  await expect(page.locator(".site-nav a")).toHaveText(["Home", "Sessions", "Projects", "Roadmaps", "Phases", "Steps", "Worktrees", "Activity"]);
   await expect(page.getByRole("heading", { name: "Recent changes" })).toHaveCount(0);
   const part = (name) => page.locator("section").filter({ has: page.getByRole("heading", { name }) });
   await expect(part("Ready for you").locator("li")).toHaveCount(1);
@@ -248,6 +258,8 @@ test("the roadmaps are in alphabetical order and can be searched", async ({ page
   const all = await names.evaluateAll((n) => n.map((x) => x.firstChild.textContent.trim()));
   expect(all.length).toBeGreaterThan(1);
   expect(all).toEqual([...all].sort((a, b) => a.localeCompare(b)));
+  const heights = await page.locator(".reader-list li").evaluateAll((n) => n.map((x) => x.getBoundingClientRect().height));
+  expect(Math.max(...heights)).toBeLessThanOrEqual(40); // a line each, so a long list fits
   const box = page.getByRole("textbox", { name: "Find a roadmap" });
   await box.fill("LEDG");
   await expect(names).toHaveCount(1);
@@ -263,9 +275,65 @@ test("the roadmaps are in alphabetical order and can be searched", async ({ page
 test("the sessions' labels, times and timelines are in columns", async ({ page }) => {
   for (const width of [920, 1360]) {
     await page.setViewportSize({ width, height: 800 });
-    await page.goto("/");
+    await page.goto("/sessions");
     const edges = await page.locator(".run").evaluateAll((all) => all.map((r) => [".run-state", ".run-time", ".track"].map((s) => Math.round(r.querySelector(s).getBoundingClientRect().right)).join(" ")));
     expect(edges.length).toBe(3); // two can be dismissed and one can't
     expect(new Set(edges).size, `at ${width}: ${edges}`).toBe(1);
   }
+});
+
+test("Home has what waits for you, to choose from by kind, and what happened, with nothing about sessions", async ({ page }) => {
+  await page.goto("/projects");
+  await page.locator(".brand").click();
+  await expect(page.locator("h1")).toHaveText("Home");
+  await expect(page.locator(".site-nav [aria-current]")).toHaveText("Home");
+  const waits = page.getByRole("region", { name: /^Waiting for you/ });
+  const total = Number(await waits.locator("h2 .count").innerText());
+  expect(await waits.locator("li.wait:not(details *)").count()).toBeLessThanOrEqual(total);
+  await expect(page.locator("#main")).not.toContainText("Second provider format");
+  await waits.getByRole("navigation", { name: "Kind" }).getByRole("link", { name: /^Do/ }).click();
+  await expect(page).toHaveURL(/kind=Do/);
+  await expect(waits.locator(".wait-kind").first()).toHaveText("Do");
+  await expect(waits.locator(".wait-kind", { hasNotText: "Do" }).filter({ visible: true })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Since you last looked" }).getByRole("link", { name: "Every change" })).toBeVisible();
+  await waits.getByRole("link", { name: /stuck rollouts/ }).click();
+  await expect(page).toHaveURL(/\/p\/example\/rollouts#step-1\.2/);
+});
+
+test("the list on Home is sorted the way that is chosen, with what is put first on top", async ({ page }) => {
+  await page.goto("/");
+  const lines = page.locator(".brief > section:first-child > .waits > .wait");
+  const order = () => lines.locator(".wait-what > a").allInnerTexts();
+  const menu = page.locator(".sorting");
+  await expect(menu.locator("summary")).toHaveText(/Finish what's started/);
+  const usual = await order();
+  await menu.locator("summary").click();
+  const updated = page.waitForResponse((r) => new URL(r.url()).pathname === "/" && r.request().headers()["hx-request"] === "true");
+  await page.evaluate(() => document.querySelector("#main").dispatchEvent(new Event("sse:board")));
+  await updated;
+  await page.waitForTimeout(300);
+  await expect(menu.locator("form"), "it stays open while the page updates").toBeVisible();
+  await menu.getByRole("button", { name: /^By kind/ }).click();
+  await expect(menu.locator("summary")).toHaveText(/By kind/);
+  await expect(menu.locator("form")).toBeHidden();
+  const kinds = await lines.locator(".wait-kind").allInnerTexts();
+  const rank = kinds.map((k) => ["Do", "Decide", "Check", "Review", "Merge", "Tidy"].indexOf(k));
+  expect(rank).toEqual([...rank].sort((a, b) => a - b));
+  await menu.locator("summary").click();
+  await menu.getByRole("button", { name: /^Finish/ }).click();
+  await expect.poll(order).toEqual(usual);
+
+  const last = usual.at(-1);
+  await page.getByRole("button", { name: `Do first: ${last}` }).click();
+  await expect.poll(async () => (await order())[0]).toBe(last);
+  await page.reload();
+  expect((await order())[0]).toBe(last);
+  await expect(page).toHaveURL(/\/$/); // a click on the button isn't one on the line
+  await page.getByRole("button", { name: `Do first: ${last}` }).click();
+  await expect.poll(order).toEqual(usual);
+});
+
+test("the key above a doc's changes is two words in the line, not bars across the page", async ({ page }) => {
+  await page.goto("/p/example/ledger/doc/roadmap?diff=1&v=feature-search");
+  for (const el of ["ins", "del"]) expect((await page.locator(`${el}.swatch`).boundingBox()).width).toBeLessThan(120);
 });

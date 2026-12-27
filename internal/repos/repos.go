@@ -40,6 +40,7 @@ type Checkout struct {
 	HeadTime time.Time
 	Subject  string    // the head commit's first line
 	Active   time.Time // the last sign of work: a changed doc, the index or HEAD
+	Ahead    bool      // a worktree with commits the default branch doesn't have
 
 	commit plumbing.Hash
 }
@@ -191,6 +192,7 @@ func (s *Snapshot) repo(r repoconfig.Repo) {
 		defer close(based)
 		for _, c := range checkouts[1:] {
 			bases[c] = s.find.base(gr, c.commit, defaultCommit)
+			c.Ahead = bases[c] != nil && bases[c].Hash != c.commit
 		}
 	}()
 	s.Checkouts = append(s.Checkouts, checkouts...)

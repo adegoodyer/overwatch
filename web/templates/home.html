@@ -1,0 +1,31 @@
+{{define "wait"}}<li class="row-link wait"><span class="wait-kind k-{{.Kind}}">{{.Kind}}</span>
+  <div class="wait-what"><a href="{{.URL}}">{{.Title}}</a>{{if .More}}<b class="wait-more">and {{.More}} more</b>{{end}}
+    <p>{{if .P}}{{template "star-mark" .P}}<b>{{.P.Name}}</b>{{else}}<b>{{.Where}}</b>{{end}}{{with .Detail}} · {{.}}{{end}}</p></div>
+  <div class="wait-side">{{if .Holds}}<span>holds up {{plural .Holds "step" "steps"}}</span>{{else if not .Idle.IsZero}}<span>untouched for {{since .Idle}}</span>{{end}}{{if .Key}}<form class="star-form" method="post" action="/pin" data-quiet="pin"><input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="key" value="{{.Key}}"><input type="hidden" name="on" value="{{if .Pinned}}0{{else}}1{{end}}"><button class="pin" type="submit" aria-pressed="{{.Pinned}}" aria-label="Do first: {{.Title}}" title="{{if .Pinned}}Put it back in its usual place{{else}}Keep it at the top until it's done{{end}}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3.500M4 7.500l4-4 4 4"/></svg>Do first</button></form>{{end}}</div></li>{{end}}
+{{define "content"}}{{with .Data}}
+<h1 class="page-title">Home</h1>
+{{template "slow" .Notice}}
+<div class="brief">
+<section aria-labelledby="h-wait">
+  <div class="brief-h"><h2 id="h-wait">Waiting for you <span class="count">{{.Total}}</span></h2>
+    {{if gt .Total 1}}<details class="menu sorting" data-keep="sorting"><summary><span>Sort:</span> {{.Sort}}</summary>
+      <form method="post" action="/sort" data-quiet="order"><input type="hidden" name="csrf" value="{{csrf}}">{{range .Sorts}}<button type="submit" name="by" value="{{.By}}" aria-pressed="{{.On}}"><b>{{.Name}}</b> {{.About}}</button>{{end}}</form></details>{{end}}</div>
+  {{if .Total}}{{if gt (len .Kinds) 2}}<nav class="filter-row" aria-label="Kind">{{range .Kinds}}<a href="{{.URL}}"{{if .On}} aria-current="true"{{end}}>{{.Label}} <span class="count">{{.N}}</span></a>{{end}}</nav>{{end}}
+  <ul class="panel waits">{{range .First}}{{template "wait" .}}{{end}}</ul>
+  {{with .Rest}}<details class="more" data-keep="waiting"><summary>{{len .}} more</summary><ul class="panel waits">{{range .}}{{template "wait" .}}{{end}}</ul></details>{{end}}
+  {{else}}<p class="panel brief-none">Nothing waits for you. Steps marked <b>{{.Word}}</b> in bold, open questions, proposed decisions, finished phases with checks left and idle worktrees come here.</p>{{end}}
+  {{with .Later}}<details class="more" data-keep="later"><summary>{{plural (len .) "question" "questions"}} put off for later</summary><ul class="panel waits">{{range .}}{{template "wait" .}}{{end}}</ul></details>{{end}}
+</section>
+<section aria-labelledby="h-news">
+  <div class="brief-h"><h2 id="h-news">{{if .Span}}What happened{{else}}Since you last looked{{end}}</h2>
+    {{if not .Span}}{{if or .News .Edited}}<form method="post" action="/read"><input type="hidden" name="csrf" value="{{csrf}}"><button class="btn-line" type="submit">Mark as read</button></form>{{end}}{{end}}</div>
+  <nav class="filter-row" aria-label="How far back">{{range .Spans}}<a href="{{.URL}}"{{if .On}} aria-current="true"{{end}}>{{.Label}}</a>{{end}}</nav>
+  <div class="panel">
+    {{if .News}}<ul class="news">{{range .News}}<li><h3>{{template "star-mark" .P}}<a href="/p/{{esc .P.Repo}}/{{esc .P.Name}}">{{.P.Name}}</a></h3>
+      <p>{{if .Steps}}<b>{{plural (len .Steps) "step" "steps"}} done</b>{{end}}{{range .Said}}<span>{{.}}</span>{{end}}</p>
+      {{if .Steps}}<ul>{{range $i, $x := .Steps}}{{if lt $i 4}}<li>{{with .Label}}<span class="item-id">{{.}}</span> {{end}}{{.Name}}</li>{{end}}{{end}}{{if gt (len .Steps) 4}}<li class="text-dim">and {{add (len .Steps) -4}} more</li>{{end}}</ul>{{end}}</li>{{end}}</ul>{{end}}
+    <p class="news-rest">{{if not .News}}No step or decision moved since {{when .From}}. {{end}}{{if .Edited}}Only wording changed in {{range $i, $p := .Edited}}{{if $i}}, {{end}}<a href="/p/{{esc $p.Repo}}/{{esc $p.Name}}">{{$p.Name}}{{if eq $p.Repo $p.Name}} (the repo){{end}}</a>{{end}}. {{end}}{{if .Quiet}}Nothing changed in {{plural .Quiet "other project" "other projects"}}. {{end}}<a href="/activity">Every change</a></p>
+  </div>
+</section>
+</div>
+{{end}}{{end}}

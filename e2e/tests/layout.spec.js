@@ -4,7 +4,7 @@ const { pages } = require("./pages");
 // UAT X.4: every page works at 360 px - nothing scrolls sideways, and every control is at least 44 px to tap.
 test.use({ viewport: { width: 360, height: 780 } });
 
-const controls = ".free a, .hush summary, .run-drop, .detail-do .btn, .live-at button, header a, header button, .strip a, .chip, .menu summary, .seg button, .seg a, .map-foot summary, .map-foot button, .filter-row a, .versions a, .tabs a, .phases summary, .pager a, .step-to a, .panel-more a, .next-step, .mine .row-link, .mine summary, .reader-list a, .reader-back, select, form button";
+const controls = ".free a, .hush summary, .run-drop, .detail-do .btn, .live-at button, header a, header button, .strip a, .chip, .menu summary, .seg button, .seg a, .map-foot summary, .map-foot button, .filter-row a, .versions a, .tabs a, .proj-map, .head-btn, .phases summary, .pager a, .step-to a, .panel-more a, .next-step, .mine .row-link, .mine summary, .reader-list a, .reader-back, select, form button";
 
 for (const path of pages) {
   test(`360 px: ${path}`, async ({ page }) => {
@@ -41,7 +41,7 @@ test("the menu stays where it is from page to page, connected or not", async ({ 
   for (const width of [820, 1360]) {
     await page.setViewportSize({ width, height: 768 });
     const seen = new Set();
-    for (const path of ["/", "/projects", "/roadmaps", "/phases", "/p/example/ledger/phases/map", "/steps", "/worktrees", "/activity", "/settings"]) {
+    for (const path of ["/", "/sessions", "/projects", "/roadmaps", "/phases", "/p/example/ledger/phases/map", "/steps", "/worktrees", "/activity", "/settings"]) {
       await page.goto(path, { waitUntil: "commit" });
       const at = async () => seen.add(Math.round((await page.locator(".site-nav a").first().boundingBox()).x));
       await page.evaluate(() => document.fonts.ready);
@@ -81,7 +81,7 @@ test("the icon, the manifest and every icon it names are served", async ({ page,
 });
 
 test("the widest table fits beside the menu", async ({ page }) => {
-  for (const width of [1100, 1261, 1280, 1341, 1440]) {
+  for (const width of [1100, 1261, 1280, 1341, 1391, 1440]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/projects");
     expect(await page.locator(".panel:has(table)").first().evaluate((e) => e.scrollWidth - e.clientWidth), `at ${width}`).toBeLessThanOrEqual(1);
@@ -90,7 +90,7 @@ test("the widest table fits beside the menu", async ({ page }) => {
 
 test("the two lists below the timeline are equally wide and start level", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto("/sessions");
   const tops = await page.locator(".home h2").evaluateAll((all) => all.map((h) => Math.round(h.getBoundingClientRect().top)));
   expect(tops).toHaveLength(2);
   const wide = await page.locator(".home > section").evaluateAll((all) => all.map((h) => Math.round(h.getBoundingClientRect().width)));
@@ -100,13 +100,13 @@ test("the two lists below the timeline are equally wide and start level", async 
   expect(new Set([await left("h1"), await left(".axis > span"), await left(".run-what"), await left(".home h2")]).size).toBe(1);
 });
 
-test("Live is at the top right of every page that updates, and left of the hours on the home page, clear of both", async ({ page }) => {
+test("Live is at the top right of every page that updates, and left of the hours on Sessions, clear of both", async ({ page }) => {
   for (const width of [1440, 820, 360]) {
     await page.setViewportSize({ width, height: 800 });
-    for (const path of ["/", "/projects", "/roadmaps", "/phases", "/steps", "/p/example/ledger/phases/map", "/p/example/ledger", "/worktrees", "/activity"]) {
+    for (const path of ["/", "/sessions", "/projects", "/roadmaps", "/phases", "/steps", "/p/example/ledger/phases/map", "/p/example/ledger", "/worktrees", "/activity"]) {
       await page.goto(path);
       const live = await page.locator("#live").boundingBox();
-      const hours = path === "/" ? await page.locator(".home-h .seg").boundingBox() : { x: width, y: live.y, height: live.height };
+      const hours = path === "/sessions" ? await page.locator(".home-h .seg").boundingBox() : { x: width, y: live.y, height: live.height };
       expect(hours.x - live.x - live.width, `${path} at ${width}`).toBeGreaterThanOrEqual(0);
       expect(hours.x - live.x - live.width, `${path} at ${width}`).toBeLessThan(50);
       expect(Math.abs(hours.y + hours.height / 2 - live.y - live.height / 2), `${path} at ${width}: level`).toBeLessThanOrEqual(1);

@@ -51,7 +51,7 @@ task secrets   # gitleaks over every commit
 task assets    # the CSS and JavaScript into web/static/dist (task run and task build do it first)
 task build     # bin/overwatch
 task e2e       # the browser tests against the example repo (needs Node and: cd e2e && npx playwright install chromium)
-task screenshots  # retake the README's screenshots and its animated map from the example repo
+task screenshots  # retake the README's pictures and recordings from the example repo (needs Docker for the terminal one)
 task release:snapshot   # the release files in dist/, without publishing
 task run       # serve this checkout on http://127.0.0.1:8080
 ```
@@ -72,7 +72,7 @@ task run       # serve this checkout on http://127.0.0.1:8080
 ## Releasing
 1. rename `[Unreleased]` in the changelog to the version, such as `## [0.1.0] - 2027-01-31`, then start a new `[Unreleased]` above it
 2. merge, then tag `v0.1.0` and push the tag. Two workflows run:
-   - **Release** runs `task check`, then GoReleaser: tarballs for Linux and macOS (amd64, arm64), `.deb`, `.rpm` and `.apk` packages and `checksums.txt`, with that changelog section as the notes. The checksums are attested, so the downloads can be checked
+   - **Release** runs `task check`, then GoReleaser: tarballs for Linux (amd64, arm64), `.deb`, `.rpm` and `.apk` packages and `checksums.txt`, with that changelog section as the notes. The checksums are attested, so the downloads can be checked
    - **Image** builds `ghcr.io/adegoodyer/overwatch` for amd64 and arm64, tagged `0.1.0`, `0.1` and `latest`, signed with cosign and attested
 3. check a download: `gh attestation verify <file> -R adegoodyer/overwatch`; check the image: `gh attestation verify oci://ghcr.io/adegoodyer/overwatch:0.1.0 -R adegoodyer/overwatch`
 

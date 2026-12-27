@@ -4,14 +4,14 @@
 {{if .All}}<div class="reader mt-4{{if .Picked}} picked{{end}}">
 <nav class="panel reader-list" aria-label="Roadmaps">
   <form action="/search" method="get" role="search" data-draft="roadmaps"><input class="own" type="text" name="q" maxlength="200" autocomplete="off" spellcheck="false" aria-label="Find a roadmap" placeholder="Find a roadmap" data-filter></form>
-  <ul>{{range .All}}<li><a href="{{.URL}}"{{if .On}} aria-current="true"{{end}}><span class="reader-name">{{.P.Name}}<span class="{{if .Twin}}reader-repo{{else}}sr-only{{end}}"> {{.P.Repo}}</span></span>{{pie .V.Summary.StepsDone .V.Summary.StepsTotal "steps done"}}{{with .V.Summary.Next}}<span class="reader-now">{{with .Label}}{{.}} {{end}}{{.Name}}</span>{{end}}</a></li>{{end}}</ul>
+  <ul>{{range .All}}<li><a href="{{.URL}}" title="{{.P.Name}}{{with .V.Summary.Next}}: {{with .Label}}{{.}} {{end}}{{.Name}}{{end}}"{{if .On}} aria-current="true"{{end}}><span class="reader-name">{{template "star-mark" .P}}{{.P.Name}}<span class="{{if .Twin}}reader-repo{{else}}sr-only{{end}}"> {{.P.Repo}}</span></span>{{pie .V.Summary.StepsDone .V.Summary.StepsTotal "steps done"}}{{with .V.Summary.Next}}<span class="reader-now">{{with .Label}}{{.}} {{end}}{{.Name}}</span>{{end}}</a></li>{{end}}</ul>
   <p role="status" data-filter-none></p>
 </nav>
 <div class="reader-doc">
   <a class="reader-back btn-line" href="/roadmaps">All roadmaps</a>
   {{with .Open}}<article class="panel" aria-label="Roadmap of {{.P.Name}}">
     <header class="reader-h">
-      <div class="reader-top"><h2>{{.P.Name}}</h2>
+      <div class="reader-top"><div class="starring"><h2>{{.P.Name}}</h2>{{template "star" .P}}</div>
         <p class="reader-go"><a class="btn-line" href="{{.ProjectURL}}">Open the project</a>{{if .Outline}}<a class="btn-line" href="{{.PhasesURL}}">Phases</a>{{end}}{{with .Doc.FileURL}}<a class="btn-line" href="{{.}}" rel="noopener noreferrer">Open on {{site .}}</a>{{end}}</p></div>
       {{with .V.Summary}}{{if .StepsTotal}}<p class="reader-done">{{bar .StepsDone .StepsTotal}}<span class="count">{{.StepsDone}} / {{.StepsTotal}} steps</span></p>{{end}}
       {{with .Next}}<p class="reader-next"><span>Now</span> {{with .Label}}{{.}} {{end}}{{.Name}}</p>{{end}}{{end}}

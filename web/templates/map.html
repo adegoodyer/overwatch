@@ -11,13 +11,14 @@
 </div>
 <div class="map-foot">
   <div class="map-float map-zoom" role="group" aria-label="View">
-    <button type="button" data-map="in" aria-label="Zoom in">+</button><button type="button" data-map="out" aria-label="Zoom out">−</button><button type="button" data-map="fit">Fit</button>
+    <button type="button" data-map="in" aria-label="Zoom in">+</button><button type="button" data-map="out" aria-label="Zoom out">−</button><button type="button" class="map-look" data-map="look" data-to="whole" aria-label="Whole map" title="Whole map"><svg class="to-now" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="4.5"/><circle cx="8" cy="8" r="1" /><path d="M8 1v2.500M8 12.500V15M1 8h2.500M12.500 8H15"/></svg><svg class="to-whole" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg><span>Whole map</span></button>
   </div>
+  <p id="map-said" class="sr-only" role="status"></p>
   <details id="map-side" class="map-float map-side">
     <summary><span>What's left</span></summary>
-    <aside id="map-panel" class="map-panel" aria-label="Steps" aria-live="polite" tabindex="0"><p id="map-hint" class="text-dim">Select a step to see what it needs and what waits on it.</p></aside>
+    <aside id="map-panel" class="map-panel" aria-label="Steps" tabindex="0"></aside>
   </details>
-  <details id="map-key" class="map-float map-key" open>
+  <details id="map-key" class="map-float map-key">
     <summary>Key</summary>
     <div class="map-key-in" tabindex="0" role="group" aria-label="Key">
       <div class="map-show" role="group" aria-label="What to draw">
@@ -26,21 +27,21 @@
         <button type="button" data-map="finished" aria-pressed="false">Finished</button>
       </div>
       <ul>
+        <li><span class="k-node now">current</span> where the work is</li>
         <li><span class="k-node">to do</span> can be started</li>
         <li><span class="k-node blocked">blocked</span> waits for something unfinished</li>
         <li><span class="k-node done">✓</span> finished</li>
-        <li><span class="k-box">✓ phase</span> finished and folded: select to open</li>
+        <li><span class="k-box">✓ phase</span> finished, folded: <b>Finished</b> above draws its steps</li>
         <li><span class="k-node aside">set aside</span> decided against</li>
         <li><span class="k-node blocked cycle">cycle</span> waits on itself</li>
         <li><svg viewBox="0 0 44 10" aria-hidden="true"><path d="M0 5h36" class="k-needs"/><path d="M36 1l7 4-7 4z" class="k-tip"/></svg> solid: the second needs the first</li>
         <li><svg viewBox="0 0 44 10" aria-hidden="true"><path d="M0 5h36" class="k-order"/><path d="M36 1l7 4-7 4z" class="k-tip dim"/></svg> dashed: the order in the doc</li>
         {{if .Criteria}}<li><svg viewBox="0 0 44 10" aria-hidden="true"><path d="M0 5h44" class="k-crit-line"/></svg> dotted: a criterion of the step</li>{{end}}
       </ul>
-      <p id="map-help" class="map-help">Arrow keys move, <kbd class="kbd">+</kbd> <kbd class="kbd">-</kbd> zoom, <kbd class="kbd">0</kbd> fits, <kbd class="kbd">N</kbd> <kbd class="kbd">P</kbd> go through the steps.</p>
+      <p id="map-help" class="map-help">Drag or the arrow keys move, the wheel or <kbd class="kbd">+</kbd> <kbd class="kbd">-</kbd> zoom, <kbd class="kbd">C</kbd> goes to the current step, <kbd class="kbd">0</kbd> shows the whole map, <kbd class="kbd">N</kbd> <kbd class="kbd">P</kbd> go through the steps and <kbd class="kbd">Enter</kbd> opens one.</p>
     </div>
   </details>
 </div>
-<script>if(window.matchMedia("(max-width: 900px), (max-height: 560px)").matches)document.getElementById("map-key").open=false</script>
 <script src="{{asset "map.js"}}" defer></script>{{else}}{{template "project-head" .}}
 <p class="panel mt-4 px-4 py-3 text-dim">There are no roadmap steps to draw.</p>{{end}}
 {{end}}{{end}}

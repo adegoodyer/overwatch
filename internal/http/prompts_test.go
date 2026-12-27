@@ -43,7 +43,7 @@ func TestAnsweringQuestions(t *testing.T) {
 		t.Fatal(err)
 	}
 	in := &http.Cookie{Name: cookieName, Value: s.auth.session}
-	contains(t, "the page", httptestGet(s, "/", in), "waiting for an answer", "Which &lt;colour&gt;?", `name="q0" value="1"><b>Blue</b>`, `type="checkbox" name="q1"`, "Not now")
+	contains(t, "the page", httptestGet(s, "/sessions", in), "waiting for an answer", "Which &lt;colour&gt;?", `name="q0" value="1"><b>Blue</b>`, `type="checkbox" name="q1"`, "Not now")
 	send := func(id, form string) int {
 		v, _ := url.ParseQuery(form)
 		v.Set("csrf", s.csrf)
@@ -104,7 +104,7 @@ func TestAnsweringPrompts(t *testing.T) {
 	if len(given) != 0 {
 		t.Fatalf("a refused form answered: %v", given)
 	}
-	r := httptestGet(s, "/", in)
+	r := httptestGet(s, "/sessions", in)
 	contains(t, "the page", r, "waiting for permission", "rm -r &lt;old&gt;", "Allow once", "too long to show in full")
 	if strings.Count(r, "Allow once") != 1 {
 		t.Error("a prompt that isn't shown whole can be allowed")

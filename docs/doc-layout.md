@@ -12,6 +12,7 @@ Overwatch never changes your files, and every file is optional. A project missin
 - [The Roadmap](#the-roadmap)
   - [A Roadmap of Checkboxes](#a-roadmap-of-checkboxes)
   - [The Needs Column](#the-needs-column)
+- [Your Own Steps](#your-own-steps)
 - [Decision Records](#decision-records)
 - [Trying It](#trying-it)
 
@@ -30,7 +31,7 @@ A project is a directory, such as `apps/ledger`. The table shows the files Overw
 These are the defaults, and you don't have to rename anything to match them. [Using Your Own Layout](#using-your-own-layout) shows how to tell Overwatch about other file names, columns and words.
 
 ## Using Your Own Layout
-Overwatch's config file, `overwatch.yaml`, says where your docs are and which words they use. `overwatch init` writes a first one by looking at the names of the files in your repo, as [the README](../README.md#running-it) shows. This example is for a repo of several projects with a layout of its own. A setting you leave out keeps its default.
+Overwatch's config file, `overwatch.yaml`, says where your docs are and which words they use. `overwatch init` writes a first one by looking for plans in your repo and at the column names and marks they use, as [the README](../README.md#running-it-on-your-own-repos) shows. This example is for a repo of several projects with a layout of its own. A setting you leave out keeps its default.
 
 ```yaml
 repos:
@@ -64,6 +65,8 @@ vocabulary:
 - **`columns`** and **`headings`** add to the built-in names, so a repo that uses `Step` and another that uses `Task` both work. The columns you can name are `id`, `done`, `step`, `criterion`, `uat`, `needs`, `topic`, `decision`, `why` and `question`
 - **`done`** and **`todo`**, also under `vocabulary`, are the marks in a table. They are ✅ and ⬜ at first
 - **worktrees**, the extra checkouts made by `git worktree add`, need no setting because git says where they are. Set `worktrees: none` on a repo to leave them out, or a glob such as `.worktrees/*` to read only some
+
+If a table says a row is done in a way these settings don't cover, such as `Done` in a column called `State`, the row counts as still to do. `overwatch check` and the project's page then warn you and name the settings to change.
 
 The statuses, marks and column names are the same for every repo in the file. [The schema](../schema/overwatch.schema.json) describes every setting.
 
@@ -137,7 +140,7 @@ Only `Step` is required. The other columns each add something:
 | `UAT` | the numbers of the acceptance criteria the step should meet, with commas between them or as a range such as `1.5 - 1.9` | joins the criteria to the step on the map |
 | `Needs` | the steps that must be done first | draws the arrows on the map and marks the step blocked |
 
-A step with **you** in bold is one that only a person can do, such as creating an account. The page **Your steps** collects these from every project and separates the ones you can start now from the ones that wait for another step.
+A step with **you** in bold is one that only a person can do, such as creating an account. [Your Own Steps](#your-own-steps) shows where they appear.
 
 ### A Roadmap of Checkboxes
 A roadmap without a step table can be a list of checkboxes, as GitHub and many editors have them. The heading above a list names its phase, with or without a number.
@@ -164,7 +167,7 @@ Each cell holds one or more entries with commas between them:
 | ----- | ------- |
 | `1.1` | step 1.1 of the same roadmap |
 | `home/files#2.1` | step 2.1 of the project `files` in the repo `home`. The two names are the ones in the address of the project's page, `/p/home/files` |
-| anything else, such as `the new router` | a note, shown when you select the step. Overwatch can't tell whether it has happened, so it doesn't block the step |
+| anything else, such as `the new router` | a note, shown when you point at the step on the map. Overwatch can't tell whether it has happened, so it doesn't block the step |
 | empty or `-` | nothing: the step follows the one above it |
 
 On the map, each step you name gets a solid arrow to the step that needs it. While any of them is unfinished, the waiting step is marked **blocked**. A step that says what it needs has no dashed arrow into it, because it has already said what it follows. To keep the unfinished work in view, the map folds finished phases into one box each and leaves out arrows between finished steps. **Show finished** brings them all back.
@@ -172,6 +175,23 @@ On the map, each step you name gets a solid arrow to the step that needs it. Whi
 Two mistakes are worth knowing about. An entry for a step that doesn't exist is reported by the `needs-refs` check. Steps that need each other in a circle, such as 1.2 needing 1.3 while 1.3 needs 1.2, can never start, so the map marks them all as a cycle.
 
 Only write down real dependencies. A `Needs` entry that repeats the order of the table adds nothing, and somebody has to keep it correct.
+
+## Your Own Steps
+A roadmap often mixes work Claude or a colleague does with steps only you can do, such as making a token or trying a release. Mark yours with **you** in bold, in the step or in its tick cell:
+
+```markdown
+| ⬜ | 2.1 | **you - the deploy key**: made and added to the repo |
+| ⬜ | 2.4 | **release v0.2.0** - **you**: try it for a day |
+```
+
+The page **Your steps** lists every one still open, in every project, in two groups:
+
+- **Ready for you** has the steps you can start now, because everything they need is finished. A step that names nothing in its `Needs` column waits for every unfinished step above it, in earlier phases too
+- **Coming up** has the steps that still wait for something, and says what: "after 2.2 the importer" for a step of the same project or "after rollouts 1.1 one cluster" for another project's, marked **yours** when that step is yours too. Each project shows its nearest step, and "3 more" under it opens the rest. When it waits only because of the order of the roadmap, the nearest unfinished step above it is the one shown
+
+Each step shows its name, which is its text up to where it goes into detail, and your part below it: what follows the last **you** in bold. Click it for the whole text.
+
+A need written in words, such as "the new router", is shown beside the step but doesn't hold it back, because Overwatch can't tell whether it has happened. `vocabulary.yours` in `overwatch.yaml` changes the word.
 
 ## Decision Records
 A decision record's file name starts with a number, such as `0002-csv-imports.md`, `2-csv-imports.md` or `adr-002-csv-imports.md`. A file without one, such as an index or a template, is shown but isn't counted as a record. Overwatch reads the title from the first heading. The status is `proposed`, `accepted`, `superseded`, `withdrawn`, `rejected` or `deprecated`. A `Supersedes` line names the records this one replaces.
@@ -186,4 +206,4 @@ A decision record's file name starts with a number, such as `0002-csv-imports.md
 The other two common ways to write the status work as well. One is a `status` field in the front matter, which the MADR template uses. The other is a **Status** heading with the status below it and a `Date:` line near the top, which is what the `adr-tools` command writes.
 
 ## Trying It
-The [example projects](../examples/repo/apps) follow this layout, and [ledger's roadmap](../examples/repo/apps/ledger/docs/03-roadmap.md) has a `Needs` column with an entry in another project. The README explains how to [run Overwatch on them](../README.md#running-it).
+The [example projects](../examples/repo/apps) follow this layout, and [ledger's roadmap](../examples/repo/apps/ledger/docs/03-roadmap.md) has a `Needs` column with an entry in another project. The README explains how to [run Overwatch on them](../README.md#running-it-on-your-own-repos).

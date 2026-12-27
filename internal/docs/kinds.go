@@ -287,10 +287,12 @@ func ParseUAT(src []byte, v repoconfig.Vocabulary) UAT {
 		}
 		i := phase(t.Under)
 		id := u.Phases[i].ID
-		tick := t.col(v.Columns.Done, "✓", "done", "status")
-		if tick < 0 {
+		tick := t.col(v.Columns.Done, doneNames...)
+		named := tick >= 0
+		if !named {
 			tick = 0
 		}
+		u.Unreadable = append(u.Unreadable, t.misread(tick, named, "criteria", v)...)
 		for _, row := range t.Rows {
 			tc, txt := row.cell(tick), row.cell(text)
 			c := Criterion{Line: row.Line, ID: plain(row.cell(num)), Phase: id, Text: plain(txt),
@@ -325,6 +327,9 @@ func ParseUAT(src []byte, v repoconfig.Vocabulary) UAT {
 	}
 	return u
 }
+
+// doneNames are the built-in names of the column that holds the marks. Without one it is the first column.
+var doneNames = []string{"✓", "done", "status"}
 
 var (
 	boxID     = regexp.MustCompile(`^(\*\*)?([0-9A-Z]+[a-z]?\.[0-9]+)(\*\*)?\s*[-–:.)]?\s+`)
@@ -566,11 +571,13 @@ func ParseRoadmap(src []byte, v repoconfig.Vocabulary) Roadmap {
 			continue
 		}
 		ph := phase(t.Under, t.Line)
-		num, tick := t.col(v.Columns.ID, "#"), t.col(v.Columns.Done, "✓", "done", "status")
+		num, tick := t.col(v.Columns.ID, "#"), t.col(v.Columns.Done, doneNames...)
 		uat, needs := t.col(v.Columns.UAT, "uat"), t.col(v.Columns.Needs, "needs")
-		if tick < 0 {
+		named := tick >= 0
+		if !named {
 			tick = 0
 		}
+		r.Unreadable = append(r.Unreadable, t.misread(tick, named, "steps", v)...)
 		for _, row := range t.Rows {
 			mark := row.cell(tick)
 			s := Step{Line: row.Line, ID: plain(row.cell(num)), Done: ticked(mark, v), Skipped: notApplicable(mark) && !unticked(mark, v), Date: tickDate(mark, v)}

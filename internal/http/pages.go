@@ -37,7 +37,7 @@ type row struct {
 	Repos bool // name its repo: there is more than one
 }
 
-// plain is a project with only decisions and docs to show: no status, steps, criteria or open questions.
+// plain is a project without a plan, with only decisions and docs to show: no status, steps, criteria or open questions.
 func (r row) plain() bool {
 	return r.S.Status == "" && r.S.StepsTotal == 0 && r.S.UATTotal == 0 && r.S.QuestionsOpen == 0
 }
@@ -51,13 +51,14 @@ type latest struct {
 
 type overview struct {
 	Rows         []row
-	Others       []row // the plain ones, in a table with fewer columns
 	Repos        []string
 	Statuses     []string
 	Repo, Status string
 	SortParam    string // the sort as links carry it: "" for the default, "-steps" for descending
 	Cols         []column
-	OtherCols    []column
+	Plan         string // "with" or "without" a plan, or "" for every project
+	Planned      int    // how many have one, whatever the filters
+	Unplanned    int
 	Warned       bool // only projects with warnings
 	Filters      int  // how many are on
 	Shown, Total int
@@ -82,6 +83,7 @@ func (o overview) Link(pairs ...string) template.URL {
 	set("repo", o.Repo)
 	set("status", o.Status)
 	set("sort", o.SortParam)
+	set("plan", o.Plan)
 	if o.Warned {
 		set("checks", "warnings")
 	}
@@ -100,7 +102,10 @@ func (s *Server) index(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	o := overview{Repos: b.Repos, Statuses: s.opts.Statuses, Repo: q.Get("repo"), Status: q.Get("status"),
 		Warned: q.Get("checks") == "warnings", Total: len(b.Projects), Warnings: b.Warnings, ByStatus: map[string]int{}}
-	for _, on := range []string{o.Repo, o.Status} {
+	if x := q.Get("plan"); x == "with" || x == "without" {
+		o.Plan = x
+	}
+	for _, on := range []string{o.Repo, o.Status, o.Plan} {
 		if on != "" {
 			o.Filters++
 		}
@@ -121,27 +126,23 @@ func (s *Server) index(w http.ResponseWriter, r *http.Request) {
 		if at := pr.Modified(); at.After(o.Latest.Time) {
 			o.Latest = latest{Time: at, Name: pr.Name, Text: "docs saved", URL: board.PageURL(pr, v, "")}
 		}
-		if (o.Repo != "" && pr.Repo != o.Repo) || (o.Status != "" && v.Summary.Status != o.Status) || (o.Warned && v.Summary.Warnings == 0) {
+		r := row{P: pr, V: v, S: v.Summary, Repos: len(b.Repos) > 1}
+		if r.plain() {
+			o.Unplanned++
+		} else {
+			o.Planned++
+		}
+		if (o.Plan != "" && r.plain() != (o.Plan == "without")) || (o.Repo != "" && pr.Repo != o.Repo) || (o.Status != "" && v.Summary.Status != o.Status) || (o.Warned && v.Summary.Warnings == 0) {
 			continue
 		}
-		if r := (row{P: pr, V: v, S: v.Summary, Repos: len(b.Repos) > 1}); r.plain() {
-			o.Others = append(o.Others, r)
-		} else {
-			o.Rows = append(o.Rows, r)
-		}
+		o.Rows = append(o.Rows, r)
 	}
 	key, desc := parseSort(q.Get("sort"))
 	s.sortRows(o.Rows, key, desc)
-	s.sortRows(o.Others, key, desc)
+	starredFirst(s, o.Rows, func(r row) bool { return s.starred(r.P) })
 	o.SortParam = sortParam(key, desc)
 	o.Cols = columns(key, desc, o.Link)
-	for _, c := range o.Cols {
-		switch c.Key {
-		case "name", "decisions", "checks", "changed":
-			o.OtherCols = append(o.OtherCols, c)
-		}
-	}
-	o.Shown = len(o.Rows) + len(o.Others)
+	o.Shown = len(o.Rows)
 	o.Feed = s.feed(r, b, onOverview, nil)
 	if len(o.Feed.Events) > 0 { // what changed says more than when a file was saved
 		e := o.Feed.Events[0]

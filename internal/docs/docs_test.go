@@ -113,7 +113,7 @@ func TestRoadmap(t *testing.T) {
 		t.Errorf("1.1 refs: %+v", s1)
 	}
 	// "done:" in a step's text isn't the tick; a cross-project need is a ref, free text a note
-	if s2.Done || !slices.Equal(s2.Needs, []string{"1.1", "proxmox/hub#3.2"}) || !slices.Equal(s2.Notes, []string{"hub's sync on prod"}) {
+	if s2.Done || !slices.Equal(s2.Needs, []string{"1.1", "cluster/files#3.2"}) || !slices.Equal(s2.Notes, []string{"the new router"}) {
 		t.Errorf("1.2: %+v", s2)
 	}
 	fixes := r.Phases[2].Steps

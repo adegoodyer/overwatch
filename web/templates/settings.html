@@ -44,6 +44,14 @@
   </div>
 </section>{{end}}
 {{$csrf := .CSRF}}{{with .Data}}
+<section class="panel mt-6 max-w-2xl divide-y divide-line" aria-labelledby="projects">
+  <div class="px-4 py-3.5"><h2 class="font-ui font-semibold text-hl" id="projects">Projects</h2><p class="text-[0.85rem] text-dim">Kept by Overwatch - the same on every device.{{if not .Saved}} They are lost when it stops, unless <code>OVERWATCH_STATE_DIR</code> is set.{{end}}</p></div>
+  <form method="post" action="/settings/stars" class="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5"><input type="hidden" name="csrf" value="{{$csrf}}">
+    <div><h3 class="text-[0.94rem] font-medium" id="stars-first">Starred projects first</h3><p class="text-[0.85rem] text-dim">At the top of every list, and on the home page.</p></div>
+    <div class="seg" role="group" aria-labelledby="stars-first"><button type="submit" name="first" value="off" aria-pressed="{{not .First}}">Off</button><button type="submit" name="first" value="on" aria-pressed="{{.First}}">On</button></div>
+  </form>
+  <ul class="star-list" aria-label="Star or unstar a project">{{range .Projects}}<li>{{template "star" .}}<span>{{.Name}}{{if index $.Data.Twice .Name}} <small class="text-dim">{{if eq .Repo .Name}}a repo of its own{{else}}in {{.Repo}}{{end}}</small>{{end}}</span></li>{{end}}</ul>
+</section>
 <section class="panel mt-6 max-w-2xl divide-y divide-line" aria-labelledby="activity">
   <div class="px-4 py-3.5"><h2 class="font-ui font-semibold text-hl" id="activity">Activity</h2><p class="text-[0.85rem] text-dim">Kept by Overwatch - the same on every device.</p></div>
   {{if .Saved}}{{$days := .Days}}<form method="post" action="/settings/activity" class="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">

@@ -36,14 +36,14 @@ func TestSessionsPage(t *testing.T) {
 	}
 	page := func(url string) string { return get(t, s, "localhost:8686", url).Body.String() }
 	for url, want := range map[string][]string{
-		"/": {"<title>(2) Sessions - Overwatch</title>", `<h1 class="page-title">Sessions</h1>`,
+		"/sessions": {"<title>(2) Sessions - Overwatch</title>", `<h1 class="page-title">Sessions</h1>`,
 			"Stuck", "waiting for permission", "Asked long ago", "asked you something", "Just finished", "Never heard from", "idle, may have agents",
 			"Hard at it", "Tests going", "2 tasks still running", "2 quiet sessions", "Just cleared", "empty chat", "Left yesterday", `action="/sessions/f/dismiss"`},
-		"/?open=b":            {`data-card="b" data-chosen`, `<h2>Asked long ago</h2>`, `href="/p/example/ledger?v=feature-certs"`, "Merge it?"},
-		"/?open=a":            {`<h2>Just finished</h2>`, "Done &lt;b&gt;now&lt;/b&gt;."},
-		"/?open=f":            {`data-keep="quiet" open>`, `<h2>Left yesterday</h2>`},
-		"/?open=c":            {`aria-expanded="true"`, `<h2>Stuck</h2>`, "Answer it in its terminal."},
-		"/?open=gone&hours=9": {`data-hours="4"`},
+		"/sessions?open=b":            {`data-card="b" data-chosen`, `<h2>Asked long ago</h2>`, `href="/p/example/ledger?v=feature-certs"`, "Merge it?"},
+		"/sessions?open=a":            {`<h2>Just finished</h2>`, "Done &lt;b&gt;now&lt;/b&gt;."},
+		"/sessions?open=f":            {`data-keep="quiet" open>`, `<h2>Left yesterday</h2>`},
+		"/sessions?open=c":            {`aria-expanded="true"`, `<h2>Stuck</h2>`, "Answer it in its terminal."},
+		"/sessions?open=gone&hours=9": {`data-hours="4"`},
 	} {
 		body, last := page(url), -1
 		for _, w := range want {
@@ -54,7 +54,7 @@ func TestSessionsPage(t *testing.T) {
 			last = max(last, i)
 		}
 	}
-	b := page("/")
+	b := page("/sessions")
 	if strings.Contains(b, `class="card`) {
 		t.Error("a card is open that nobody opened and that has nothing to answer")
 	}
@@ -64,10 +64,25 @@ func TestSessionsPage(t *testing.T) {
 	if strings.Contains(b[strings.Index(b, `id="free-h"`):], "<b>ledger</b>") {
 		t.Error("ledger has two sessions, so it is being worked on")
 	}
-	contains(t, "a session's link keeps the filter", page("/?change=docs"), `href="/?change=docs&amp;open=a"`)
+	contains(t, "a session's link keeps the filter", page("/sessions?change=docs"), `href="/sessions?change=docs&amp;open=a"`)
 	contains(t, "Your steps", get(t, s, "localhost:8686", "/steps").Body.String(), `<h1 class="page-title">Your steps</h1>`)
+	home := get(t, s, "localhost:8686", "/").Body.String()
+	contains(t, "home", home, "<title>Home - Overwatch</title>", "Waiting for you")
+	if m := home[strings.Index(home, `id="main"`):]; strings.Contains(m, "/sessions") || strings.Contains(m, "Stuck") || strings.Contains(m, "data-blocked") {
+		t.Error("the home page says something about sessions, which have a page of their own")
+	}
+	if w := get(t, s, "localhost:8686", "/?open=a"); w.Code != 303 || w.Header().Get("Location") != "/sessions?open=a" {
+		t.Errorf("a session's old address: %d %s", w.Code, w.Header().Get("Location"))
+	}
 	s.opts.Sessions = nil
-	contains(t, "home without sessions", get(t, s, "localhost:8686", "/").Body.String(), `<h1 class="page-title">Your steps</h1>`)
+	home = get(t, s, "localhost:8686", "/").Body.String()
+	contains(t, "home without sessions", home, `<h1 class="page-title">Home</h1>`, "Waiting for you")
+	if strings.Contains(home, `href="/sessions`) {
+		t.Error("there is a way to a page of sessions when none are read")
+	}
+	if w := get(t, s, "localhost:8686", "/sessions"); w.Code != 303 {
+		t.Errorf("sessions when none are read: %d", w.Code)
+	}
 }
 
 // UAT 4.36: a session's timeline is what it did in the hours shown, up to now.
@@ -123,5 +138,5 @@ func TestSessionLinks(t *testing.T) {
 	}
 	s := worktreeServer(t)
 	s.opts.Sessions = running{{ID: "a-1", Name: "Muted", State: sessions.Waiting, For: "an answer", Since: time.Now(), Window: "VS Code: src", Link: "vscode://file/home/me/src/", Muted: true}}
-	contains(t, "a session kept out", get(t, s, "localhost:8686", "/?open=a-1").Body.String(), `href="vscode://file/home/me/src/" data-chat="vscode://anthropic.claude-code/open?session=a-1"`, "Answer it in VS Code. This session has touched a folder you keep out")
+	contains(t, "a session kept out", get(t, s, "localhost:8686", "/sessions?open=a-1").Body.String(), `href="vscode://file/home/me/src/" data-chat="vscode://anthropic.claude-code/open?session=a-1"`, "Answer it in VS Code. This session has touched a folder you keep out")
 }

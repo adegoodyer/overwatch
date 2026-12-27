@@ -29,6 +29,11 @@ func TestYours(t *testing.T) {
 			"| ⬜ | 1.3 | **you** - needs only words | | the router |\n",
 	})
 	ready, coming := Yours(b)
+	for _, o := range ready { // only what names a step in Needs counts
+		if want := map[string]int{"one 1.2": 1, "three 1.2": 1}[o.P.Name+" "+o.Step.ID]; o.Holds != want {
+			t.Errorf("%s %s holds up %d steps, want %d", o.P.Name, o.Step.ID, o.Holds, want)
+		}
+	}
 	var waiting []Own
 	for _, c := range coming {
 		waiting = append(append(waiting, c.Next), c.More...)

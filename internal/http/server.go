@@ -25,9 +25,12 @@ import (
 	"github.com/adegoodyer/overwatch/internal/board"
 	"github.com/adegoodyer/overwatch/internal/boardsync"
 	"github.com/adegoodyer/overwatch/internal/hosts"
+	"github.com/adegoodyer/overwatch/internal/order"
 	"github.com/adegoodyer/overwatch/internal/repoconfig"
 	"github.com/adegoodyer/overwatch/internal/repos"
+	"github.com/adegoodyer/overwatch/internal/stars"
 	"github.com/adegoodyer/overwatch/internal/version"
+	"github.com/adegoodyer/overwatch/internal/visits"
 	"github.com/adegoodyer/overwatch/web"
 )
 
@@ -48,6 +51,9 @@ type Options struct {
 	Sync         Syncs                   // the board-sync service - nil when no target is configured
 	Sessions     Sessions                // the running sessions - nil when no directory is configured
 	Prompts      Prompts                 // the permission prompts to answer - nil leaves them to Claude Code
+	Stars        *stars.Store            // the starred projects - nil keeps them until the server stops
+	Order        *order.Store            // how the home page is sorted - nil keeps it until the server stops
+	Visits       *visits.Store           // when the home page was last looked at - nil keeps it until the server stops
 	Web          fs.FS                   // templates and static files - web.FS when nil
 }
 
@@ -90,11 +96,22 @@ func New(o Options) (*Server, error) {
 	if o.Web == nil {
 		o.Web = web.FS
 	}
+	if o.Stars == nil {
+		o.Stars = &stars.Store{}
+	}
+	if o.Order == nil {
+		o.Order = &order.Store{}
+	}
+	if o.Visits == nil {
+		o.Visits = &visits.Store{}
+	}
 	a, err := loadAssets(o.Web)
 	if err != nil {
 		return nil, err
 	}
-	pages, err := parsePages(o.Web, template.FuncMap{"asset": a.path, "site": o.site})
+	csrf := newCSRF()
+	pages, err := parsePages(o.Web, template.FuncMap{"asset": a.path, "site": o.site,
+		"starred": func(p *board.Project) bool { return o.Stars.Has(p.Repo, p.Name) }, "csrf": func() string { return csrf }})
 	if err != nil {
 		return nil, err
 	}
@@ -107,12 +124,14 @@ func New(o Options) (*Server, error) {
 		return nil, err
 	}
 
-	s := &Server{opts: o, pages: pages, csp: contentSecurityPolicy(hashes), auth: newAuth(o.Token), csrf: newCSRF(),
+	s := &Server{opts: o, pages: pages, csp: contentSecurityPolicy(hashes), auth: newAuth(o.Token), csrf: csrf,
 		boot: newBoot(), stopped: make(chan struct{})}
 	reg := s.metrics()
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", s.home)
+	mux.HandleFunc("POST /read", s.markRead)
+	mux.HandleFunc("GET /sessions", s.sessions)
 	mux.HandleFunc("GET /steps", s.yours)
 	mux.HandleFunc("GET /projects", s.index)
 	mux.HandleFunc("GET /p/{repo}/{project}", s.project)
@@ -121,6 +140,7 @@ func New(o Options) (*Server, error) {
 	mux.HandleFunc("GET /p/{repo}/{project}/phases", s.projectList)
 	mux.HandleFunc("GET /p/{repo}/{project}/phases/map", s.projectMap)
 	mux.HandleFunc("GET /p/{repo}/{project}/graph.json", s.projectGraph)
+	mux.HandleFunc("POST /p/{repo}/{project}/star", s.star)
 	if o.Sync != nil {
 		mux.HandleFunc("POST /p/{repo}/{project}/bind", s.syncAction(boardsync.Export))
 		mux.HandleFunc("POST /p/{repo}/{project}/sync", s.syncAction(boardsync.Sync))
@@ -146,6 +166,9 @@ func New(o Options) (*Server, error) {
 	mux.HandleFunc("GET /about", s.about)
 	mux.HandleFunc("GET /settings", s.settings)
 	mux.HandleFunc("POST /settings/activity", s.keepActivity)
+	mux.HandleFunc("POST /settings/stars", s.orderStars)
+	mux.HandleFunc("POST /sort", s.sortWaiting)
+	mux.HandleFunc("POST /pin", s.pin)
 	if o.Sessions != nil {
 		mux.HandleFunc("POST /sessions/{id}/dismiss", s.dismiss)
 	}
@@ -229,7 +252,7 @@ type page struct {
 	Polls   bool   // changes are found by looking rather than by file events
 	Live    string // where the board was when a live page was made; empty for a page that never changes
 	Canvas  bool   // the page is a map that fills the window: no footer, no scrolling
-	Runs    bool   // the home page is the running sessions
+	Runs    bool   // running sessions are read
 	Auth    bool   // a token is asked for, so there is a sign-out
 }
 
@@ -249,12 +272,22 @@ func (s *Server) livePage(title string) page {
 func (s *Server) settings(w http.ResponseWriter, _ *http.Request) {
 	p := s.page("Settings")
 	days, saved := s.opts.Boards.KeepDays()
+	projects := slices.Clone(s.opts.Boards.Current().Projects)
+	slices.SortStableFunc(projects, func(a, z *board.Project) int { return alphabetical(a.Name, z.Name) })
+	seen, twice := map[string]bool{}, map[string]bool{} // names two repos use, which need the repo as well
+	for _, x := range projects {
+		twice[x.Name] = seen[x.Name]
+		seen[x.Name] = true
+	}
 	p.Data = struct {
+		Projects []*board.Project
+		Twice    map[string]bool
+		First    bool
 		Days     int
 		Saved    bool
 		Choices  []int
 		Sessions bool
-	}{days, saved, board.KeepChoices, s.opts.Sessions != nil}
+	}{projects, twice, s.opts.Stars.First(), days, saved, board.KeepChoices, s.opts.Sessions != nil}
 	s.render(w, "settings", p)
 }
 

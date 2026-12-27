@@ -14,7 +14,7 @@ import (
 	"github.com/adegoodyer/overwatch/internal/repos"
 )
 
-// onOverview is how many events the home page and a project's page show; Activity has them all.
+// onOverview is how many events Sessions and a project's page show; Activity has them all.
 const onOverview = 8
 
 // feed is a list of events for a page.
@@ -32,6 +32,7 @@ type feed struct {
 type choice struct {
 	Label, URL string
 	On         bool
+	N          int // how many it has, where that is shown
 }
 
 // kinds are the filter's kinds of change, in order, by the name in the address.
@@ -66,9 +67,9 @@ func (s *Server) feed(r *http.Request, b *board.Board, most int, keep func(board
 		chosen = ""
 	}
 	f := feed{Notice: s.opts.Boards.Notice(), Repos: len(b.Repos) > 1, Kind: chosen}
-	f.Kinds = []choice{{"All", with(r, "change", ""), chosen == ""}}
+	f.Kinds = []choice{{Label: "All", URL: with(r, "change", ""), On: chosen == ""}}
 	for _, k := range kinds {
-		f.Kinds = append(f.Kinds, choice{k.Label, with(r, "change", k.Key), chosen == k.Key})
+		f.Kinds = append(f.Kinds, choice{Label: k.Label, URL: with(r, "change", k.Key), On: chosen == k.Key})
 	}
 	for _, e := range s.opts.Boards.Events() {
 		if chosen != "" && kindOf(e) != chosen || keep != nil && !keep(e) {
@@ -97,6 +98,9 @@ type activityPage struct {
 	Saved           bool // they outlive a restart
 }
 
+// starredOnly is the project filter's value for the starred ones. No repo or project can have the name.
+const starredOnly = "/starred"
+
 // about is what an event is about, as the filter names it: its project, or its repo for a worktree's own events.
 func about(e board.Event) string { return strings.TrimSuffix(e.Repo+"/"+e.Project, "/") }
 
@@ -113,10 +117,19 @@ func (s *Server) activity(w http.ResponseWriter, r *http.Request) {
 			names[about(e)] = e.Project + " (" + e.Repo + ")"
 		}
 	}
-	if names[project] == "" {
+	if names[project] == "" && project != starredOnly {
 		project = ""
 	}
-	all := s.feed(r, b, 0, func(e board.Event) bool { return project == "" || about(e) == project })
+	anyStarred := false
+	for _, pr := range b.Projects {
+		anyStarred = anyStarred || s.starred(pr)
+	}
+	all := s.feed(r, b, 0, func(e board.Event) bool {
+		if project == starredOnly {
+			return e.Project != "" && s.opts.Stars.Has(e.Repo, e.Project)
+		}
+		return project == "" || about(e) == project
+	})
 	out := activityPage{feed: all, Total: len(all.Events), Pages: max(1, (len(all.Events)+perPage-1)/perPage)}
 	out.Days, out.Saved = s.opts.Boards.KeepDays()
 	out.Page, _ = strconv.Atoi(r.URL.Query().Get("page"))
@@ -126,10 +139,17 @@ func (s *Server) activity(w http.ResponseWriter, r *http.Request) {
 	out.Events = all.Events[out.From-1 : out.To]
 	out.Project = names[project]
 	for key, name := range names {
-		out.Projects = append(out.Projects, choice{name, with(r, "project", key), key == project})
+		out.Projects = append(out.Projects, choice{Label: name, URL: with(r, "project", key), On: key == project})
 	}
 	slices.SortFunc(out.Projects, func(a, z choice) int { return alphabetical(a.Label, z.Label) })
-	out.Projects = append([]choice{{"All", with(r, "project", ""), project == ""}}, out.Projects...)
+	first := []choice{{Label: "All", URL: with(r, "project", ""), On: project == ""}}
+	if anyStarred || project == starredOnly {
+		first = append(first, choice{Label: "Starred", URL: with(r, "project", starredOnly), On: project == starredOnly})
+	}
+	if project == starredOnly {
+		out.Project = "Starred"
+	}
+	out.Projects = append(first, out.Projects...)
 	out.Newer, out.Older = with(r, "page", strconv.Itoa(out.Page-1)), with(r, "page", strconv.Itoa(out.Page+1))
 	p.Data = out
 	s.render(w, "activity", p)
@@ -153,10 +173,8 @@ type worktreeGroup struct {
 	Worktrees []worktree
 }
 
-// worktrees lists them by repo, both in alphabetical order, or with ?sort=latest the latest worked on first.
-func (s *Server) worktrees(w http.ResponseWriter, r *http.Request) {
-	p := s.livePage("Worktrees")
-	b := s.opts.Boards.Current()
+// linked is every linked worktree with the projects it changed.
+func (s *Server) linked(b *board.Board) []worktree {
 	var out []worktree
 	for _, c := range b.Checkouts {
 		if c.Kind != repos.Worktree {
@@ -175,10 +193,18 @@ func (s *Server) worktrees(w http.ResponseWriter, r *http.Request) {
 		}
 		out = append(out, wt)
 	}
+	return out
+}
+
+// worktrees lists them by repo, both in alphabetical order, or with ?sort=latest the latest worked on first.
+func (s *Server) worktrees(w http.ResponseWriter, r *http.Request) {
+	p := s.livePage("Worktrees")
+	out := s.linked(s.opts.Boards.Current())
 	latest := r.URL.Query().Get("sort") == "latest"
 	var groups []worktreeGroup
 	if latest {
 		sort.SliceStable(out, func(i, j int) bool { return out[i].C.Active.After(out[j].C.Active) })
+		starredFirst(s, out, s.touchesStarred)
 		if len(out) > 0 {
 			groups = []worktreeGroup{{Worktrees: out}}
 		}
@@ -186,6 +212,9 @@ func (s *Server) worktrees(w http.ResponseWriter, r *http.Request) {
 		slices.SortStableFunc(out, func(a, z worktree) int {
 			return cmp.Or(alphabetical(a.C.Repo, z.C.Repo), alphabetical(a.C.Name, z.C.Name))
 		})
+		starredFirst(s, out, s.touchesStarred)
+		// back into repos, each with its starred ones first
+		slices.SortStableFunc(out, func(a, z worktree) int { return alphabetical(a.C.Repo, z.C.Repo) })
 		for _, wt := range out {
 			if n := len(groups); n == 0 || groups[n-1].Repo != wt.C.Repo {
 				groups = append(groups, worktreeGroup{Repo: wt.C.Repo})
@@ -194,6 +223,7 @@ func (s *Server) worktrees(w http.ResponseWriter, r *http.Request) {
 			g.Worktrees = append(g.Worktrees, wt)
 		}
 	}
+	starredFirst(s, groups, func(g worktreeGroup) bool { return slices.ContainsFunc(g.Worktrees, s.touchesStarred) })
 	p.Data = struct {
 		Groups []worktreeGroup
 		Latest bool

@@ -43,7 +43,7 @@ test("the menu collapses to its icons and back, and stays that way from page to 
   await page.getByRole("link", { name: "Projects", exact: true }).first().click(); // the icons keep their names
   await expect(page).toHaveURL(/\/projects$/);
   expect(await wide()).toBeLessThan(70);
-  await expect(page.locator(".site-nav a").first()).toHaveAttribute("title", "Sessions");
+  await expect(page.locator(".site-nav a").first()).toHaveAttribute("title", "Home");
   expect(await rail.evaluate((r) => [r.scrollWidth - r.clientWidth, r.scrollHeight - r.clientHeight]), "all of it shows").toEqual([0, 0]);
   const bad = (await new AxeBuilder({ page }).analyze()).violations.filter((v) => ["serious", "critical"].includes(v.impact));
   expect(bad.map((v) => v.id)).toEqual([]);

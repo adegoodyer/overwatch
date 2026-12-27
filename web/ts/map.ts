@@ -59,17 +59,17 @@ function styles(): cytoscape.StylesheetStyle[] {
   const font = css.getPropertyValue("--f-ui").trim();
   const line = (color: string) => ({ "line-color": color, "target-arrow-color": color });
   return [
-    { selector: "node", style: { shape: "round-rectangle", width: step.w, height: step.h, label: "data(label)", "font-family": font, "font-size": 13, "text-valign": "center", "text-wrap": "wrap", "line-height": 1.35, color: c("hl"), "background-color": c("surface"), "border-width": 1, "border-color": c("line-firm") } },
-    { selector: "node.done", style: { height: step.done, color: c("dim"), "border-color": c("line") } },
-    { selector: "node.fold", style: { height: step.fold, color: c("body"), "background-color": c("sunken"), "border-color": c("line-firm") } },
-    { selector: "node.current", style: { color: c("acc"), "border-color": c("acc"), "border-width": 2 } },
+    { selector: "node", style: { shape: "round-rectangle", width: step.w, height: step.h, label: "data(label)", "font-family": font, "font-size": 13, "text-valign": "center", "text-wrap": "wrap", "line-height": 1.35, color: c("hl"), "background-color": c("raised"), "border-width": 1.5, "border-color": c("edge") } },
+    { selector: "node.done", style: { height: step.done, color: c("dim"), "border-color": c("line-firm") } },
+    { selector: "node.fold", style: { height: step.fold, color: c("body"), "border-color": c("line-firm") } },
+    { selector: "node.current", style: { "font-weight": 600, "background-color": c("now"), "border-color": c("acc"), "border-width": 3 } },
     { selector: "node.blocked", style: { color: c("warn"), "border-color": c("warn"), "border-width": 2 } },
     { selector: "node.cycle", style: { "border-style": "double", "border-width": 5, "border-color": c("warn"), color: c("warn") } },
     { selector: "node.aside", style: { color: c("dim"), "border-color": c("dim"), "border-style": "dotted" } },
-    { selector: "node.box", style: { "text-valign": "top", "text-margin-y": -6, "font-weight": 600, "font-size": 14, "text-wrap": "ellipsis", "text-max-width": "data(room)", color: c("hl"), "background-color": c("sunken"), "border-color": c("line-firm"), padding: `${gap.pad}px` } },
+    { selector: "node.box", style: { "text-valign": "top", "text-events": "yes", "text-margin-y": -6, "font-weight": 600, "font-size": 14, "text-wrap": "ellipsis", "text-max-width": "data(room)", color: c("hl"), "background-color": c("sunken"), "border-width": 1, "border-color": c("edge"), padding: `${gap.pad}px` } },
     { selector: "node.crit", style: { width: crit.w, height: crit.h, "font-size": 10, color: c("body"), "background-color": c("surface") } },
-    { selector: "edge", style: { width: 1.5, "curve-style": "bezier", "target-arrow-shape": "triangle", "arrow-scale": 0.9, ...line(c("dim")) } },
-    { selector: "edge.needs", style: { width: 2, ...line(c("body")) } },
+    { selector: "edge", style: { width: 2, "curve-style": "bezier", "target-arrow-shape": "triangle", "arrow-scale": 1.1, ...line(c("edge")) } },
+    { selector: "edge.needs", style: { width: 2.5, ...line(c("body")) } },
     { selector: "edge.order", style: { "line-style": "dashed" } },
     { selector: "edge.routed", style: { "curve-style": "round-segments", "segment-radii": 6, "segment-weights": "data(weights)", "segment-distances": "data(distances)", "edge-distances": "endpoints", "source-endpoint": "data(out)", "target-endpoint": "data(into)" } },
     { selector: "edge.across", style: { "curve-style": "round-taxi", "taxi-direction": "horizontal", "taxi-turn": "-22px", "taxi-turn-min-distance": 4, "taxi-radius": 6 } },
@@ -77,9 +77,8 @@ function styles(): cytoscape.StylesheetStyle[] {
     { selector: "edge.criterion", style: { "line-style": "dotted", "target-arrow-shape": "none" } },
     { selector: "edge.cycle", style: { ...line(c("warn")) } },
     { selector: ".off", style: { display: "none" } },
-    { selector: ".faded", style: { opacity: 0.3 } },
     { selector: "edge.near", style: { display: "element", width: 3, "z-index": 9, ...line(c("acc")) } },
-    { selector: "node:selected", style: { "border-color": c("acc"), "border-style": "solid", "border-width": 4 } },
+    { selector: "node.at", style: { "border-color": c("acc"), "border-style": "solid", "border-width": 4 } },
   ] as cytoscape.StylesheetStyle[];
 }
 
@@ -89,12 +88,6 @@ function make(tag: string, text = "", ...children: Node[]): HTMLElement {
   el.textContent = text;
   el.append(...children);
   return el;
-}
-
-function state(text: string): HTMLElement {
-  const p = make("p", text);
-  p.className = "panel-state";
-  return p;
 }
 
 function link(text: string, href: string): HTMLElement {
@@ -134,24 +127,24 @@ function elements(g: MapGraph, p: Plan, on: { order: boolean; criteria: boolean;
     edges.set(key, { data: { source: from, target: to, weights: way?.weights, distances: way?.distances, out: way?.out, into: way?.into }, classes: [e.kind, e.cycle ? "cycle" : "", past ? "past" : "", way ? "routed" : "", p.columns.has(from) && p.columns.get(from) !== p.columns.get(to) && !way ? "across" : "", off[e.kind]].join(" ") });
   }
   return [
-    ...around.map((b) => ({ data: { id: b.id, label: `${cut(b.label, Math.floor((room(b.id) + 2 * gap.pad) / 7.5) - 8)} - ${b.done} / ${b.total}`, room: `${room(b.id) + 2 * gap.pad}px` }, classes: "box", grabbable: false })),
+    ...around.map((b) => ({ data: { id: b.id, label: `${cut(b.label, Math.floor((room(b.id) + 2 * gap.pad) / 7.5) - 8)} - ${b.done} / ${b.total}`, room: `${room(b.id) + 2 * gap.pad}px` }, classes: "box", grabbable: false, pannable: true })),
     ...p.units.map((u) => {
       const n = u.steps[0];
       const name = `${n.label} ${n.title}`.trim();
       const parent = u.parent || undefined;
-      if (u.fold) return { data: { id: u.id, parent, label: foldLabel(u, boxes.get(n.box)!) }, position: p.at.get(u.id), classes: "fold", grabbable: false };
+      if (u.fold) return { data: { id: u.id, parent, label: foldLabel(u, boxes.get(n.box)!) }, position: p.at.get(u.id), classes: "fold", grabbable: false, pannable: true };
       return {
         data: { id: u.id, parent, label: n.state === "done" ? cut(`✓ ${name}`, wide) : `${cut(name, wide)}\n${words(n)}` },
         position: p.at.get(u.id),
-        classes: [n.state === "set aside" ? "aside" : n.state.replace(" ", ""), n.cycle ? "cycle" : ""].join(" "),
-        grabbable: false,
+        classes: [n.state === "set aside" ? "aside" : n.state.replace(" ", ""), n.cycle ? "cycle" : "", n.now ? "current" : ""].join(" "),
+        grabbable: false, pannable: true,
       };
     }),
     ...crits.map((c) => ({
       data: { id: c.id, parent: nodes.get(p.owner.get(c.id)!)!.box, label: (c.done ? "✓ " : "") + c.label },
       position: p.at.get(c.id) ?? { ...p.at.get(p.owner.get(c.id)!)! },
       classes: `crit ${off.criterion}`,
-      grabbable: false,
+      grabbable: false, pannable: true,
     })),
     ...edges.values(),
   ];
@@ -161,15 +154,10 @@ function elements(g: MapGraph, p: Plan, on: { order: boolean; criteria: boolean;
 export function draw(el: HTMLElement, first: MapGraph): (g: MapGraph) => void {
   keepStylesOut();
   const panel = document.getElementById("map-panel");
-  const hint = panel?.textContent ?? "";
   const side = document.getElementById("map-side") as HTMLDetailsElement | null;
-  const what = side?.querySelector("summary span");
-  const left = what?.textContent ?? "";
+  const said = document.getElementById("map-said");
   const key = document.getElementById("map-key") as HTMLDetailsElement | null;
   const small = window.matchMedia("(max-width: 900px), (max-height: 560px)"); // as in tailwind.css
-  // The steps' panel opens for a selection and goes again with it, unless the reader opened it themselves.
-  let byHand = false;
-  side?.querySelector("summary")?.addEventListener("click", () => (byHand = !side.open));
   // on a small screen the two are sheets in the same place
   for (const [a, b] of [[side, key], [key, side]]) a?.addEventListener("toggle", () => small.matches && a.open && b && (b.open = false));
   let g: MapGraph;
@@ -183,9 +171,13 @@ export function draw(el: HTMLElement, first: MapGraph): (g: MapGraph) => void {
     crits = new Map(g.criteria.map((c) => [c.id, c]));
   };
   read(first);
+  // The way back from a step leads to the map as it was left, which the browser keeps with the page in its history.
+  type Left = { zoom: number; pan: cytoscape.Position; on: typeof on };
   const on = { order: true, criteria: false, finished: false };
-  const opened = new Set<string>(); // the finished boxes unfolded by hand
-  let now = plan(first, on, opened);
+  const back = (history.state as { map?: Left } | null)?.map;
+  Object.assign(on, back?.on);
+  let at = ""; // the step the keyboard is on
+  let now = plan(first, on);
   const cy = cytoscape({
     container: el,
     elements: elements(first, now, on),
@@ -194,6 +186,7 @@ export function draw(el: HTMLElement, first: MapGraph): (g: MapGraph) => void {
     minZoom: 0.08,
     maxZoom: 2.5,
     boxSelectionEnabled: false,
+    autounselectify: true, // a click goes somewhere, so nothing is selected
   });
 
   // room is the part of the canvas nothing floats over: what is fitted or centred goes there. The key and the panel take
@@ -215,16 +208,24 @@ export function draw(el: HTMLElement, first: MapGraph): (g: MapGraph) => void {
     centre(what);
   };
 
-  // show selects a step, a box or a criterion, unfolding what it is in.
-  const show = (id: string) => {
-    const box = nodes.get(id)?.box;
-    if (box && now.home.get(id) !== id) {
-      opened.add(box);
-      rebuild();
+  const leave = () => {
+    const left: Left = { zoom: cy.zoom(), pan: { ...cy.pan() }, on: { ...on } };
+    history.replaceState({ ...history.state, map: left }, "");
+  };
+  const go = (url: string, apart = false) => {
+    if (apart) {
+      window.open(url, "_blank", "noopener");
+      return;
     }
-    cy.elements().unselect();
+    leave();
+    location.assign(url);
+  };
+
+  // show puts the keyboard on a step or a fold and brings it into view.
+  const show = (id: string) => {
+    at = id;
+    mark();
     const n = cy.getElementById(id);
-    n.select();
     const [r, p] = [room(), n.renderedPosition()];
     if (p.x < r.x || p.x > r.x + r.w || p.y < r.y || p.y > r.y + r.h || cy.zoom() < 0.5) {
       cy.zoom(Math.max(cy.zoom(), 0.9));
@@ -232,38 +233,12 @@ export function draw(el: HTMLElement, first: MapGraph): (g: MapGraph) => void {
     }
   };
 
-  // turn folds or unfolds one box, which stays where it is on the screen.
-  const turn = (box: string, open: boolean) => {
-    const corner = (id: string) => cy.getElementById(id).renderedBoundingBox({ includeLabels: false });
-    const from = [...now.units].find((u) => u.steps[0].box === box && u.fold);
-    const was = corner(open && from && !from.parent ? from.id : box);
-    if (open) opened.add(box);
-    else opened.delete(box);
-    rebuild();
-    const is = corner(box);
-    cy.panBy({ x: was.x1 - is.x1, y: was.y1 - is.y1 });
-    cy.elements().unselect();
-    cy.getElementById(box).select();
-  };
-
-  const name = (n: Step, from: Step) => {
-    const other = boxes.get(n.box)!.group !== boxes.get(from.box)!.group;
-    return `${other ? boxes.get(n.box)!.project + " " : ""}${n.label} ${n.title}`.trim();
-  };
   const list = (title: string, items: HTMLElement[]) => (items.length ? [make("h3", title), make("ul", "", ...items)] : []);
+  const entry = (n: Step, after = "") => make("li", "", link(`${n.label} ${n.title}`.trim(), n.url), ...(after ? [make("span", `- ${after}`)] : []));
 
-  const button = (text: string, act: () => void) => {
-    const b = make("button", text) as HTMLButtonElement;
-    b.type = "button";
-    b.addEventListener("click", act);
-    return b;
-  };
-  const go = (to: string, text: string, after = "") => make("li", "", button(text, () => show(to)), ...(after ? [make("span", `- ${after}`)] : []));
-
-  // summary is what the panel says when nothing is selected: what can be done next and what can't, and why.
+  // summary is what the panel says: what can be done next and what can't, and why.
   function summary(): Node[] {
     const mine = g.nodes.filter((n) => !n.finished && !boxes.get(n.box)!.other);
-    const full = (n: Step) => `${n.label} ${n.title}`.trim();
     const can = ready(g);
     const stuck = mine.filter((n) => n.state === "blocked");
     const why = (n: Step) => {
@@ -276,107 +251,115 @@ export function draw(el: HTMLElement, first: MapGraph): (g: MapGraph) => void {
     const later = mine.length - can.length - stuck.length;
     const more = make("p", later ? `${later} more step${later === 1 ? " comes" : "s come"} after those.` : "");
     more.className = "panel-state";
-    const tip = make("p", hint);
-    tip.className = "panel-state";
     return [
       make("h2", mine.length ? "What's left" : "Everything is finished"),
-      ...list("Ready to start", can.map((n) => go(n.id, full(n), n.yours ? "yours" : ""))),
-      ...list("Blocked", stuck.map((n) => go(n.id, full(n), [n.yours ? "yours" : "", why(n)].filter(Boolean).join(", ")))),
+      ...list("Ready to start", can.map((n) => entry(n, n.yours ? "yours" : ""))),
+      ...list("Blocked", stuck.map((n) => entry(n, [n.yours ? "yours" : "", why(n)].filter(Boolean).join(", ")))),
       ...(later ? [more] : []),
-      tip,
     ];
   }
 
-  function describe(id: string): Node[] {
-    const c = crits.get(id);
-    if (c) {
-      const named = g.edges.filter((e) => e.kind === "criterion" && e.from === id).map((e) => nodes.get(e.to)!);
-      const links = make("p", "", link("Open the criterion", c.url));
-      links.className = "links";
-      return [make("h2", `Criterion ${c.label}`), state(c.done ? "met" : "not met yet"), make("p", c.text), ...list("Steps that name it", named.map((n) => go(n.id, `${n.label} ${n.title}`.trim(), n.state))), links];
-    }
+  // about is what a box on the map is, in full: its label there may be cut short.
+  const about = (id: string): string => {
+    const n = nodes.get(id);
     const u = now.units.find((u) => u.fold && u.id === id);
-    const b = boxes.get(u?.steps[0].box ?? id);
-    if (b && !nodes.has(id)) {
-      const steps = u?.steps ?? g.nodes.filter((n) => n.box === b.id);
-      const can = u ? button("Show its steps", () => turn(b.id, true)) : opened.has(b.id) && !on.finished ? button("Fold its finished steps", () => turn(b.id, false)) : undefined;
-      const links = make("p", "", ...(can ? [can] : []));
-      links.className = "links";
-      return [make("h2", b.label), state(`${b.done} of ${b.total} done`), ...(can ? [links] : []), ...list("steps", steps.map((n) => go(n.id, `${n.label} ${n.title}`.trim(), words(n))))];
-    }
-    const n = nodes.get(id)!;
-    const ends = (mine: "from" | "to", far: "from" | "to") => g.edges.filter((e) => e.kind === "needs" && e[mine] === id).map((e) => nodes.get(e[far])!).map((o) => go(o.id, name(o, n), o.state));
-    const met = g.edges.filter((e) => e.kind === "criterion" && e.to === id).map((e) => crits.get(e.from)!);
-    const links = make("p", "", link("Open the step", n.url), link("Roadmap", n.doc), ...(n.source ? [link("Source", n.source)] : []));
-    links.className = "links";
-    const said = [...(n.missing ?? []).map((m) => `${m} - no step has this number`), ...(n.notes ?? [])];
-    return [
-      make("h2", n.label || "Step"),
-      state(`${words(n)} - ${boxes.get(n.box)!.label}`),
-      make("p", n.text),
-      ...list("Needs", [...ends("to", "from"), ...said.map((s) => make("li", s))]),
-      ...list("Waiting on it", ends("from", "to")),
-      ...list("Criteria", met.map((m) => make("li", m.done ? "✓ " : "", link(m.label, m.url), make("span", m.text)))),
-      links,
-    ];
-  }
-
-  let replacing = false;
-  const selected = () => {
-    if (replacing) return;
-    const picked = cy.$(":selected");
-    const id = picked.empty() ? "" : picked.first().id();
-    const fresh = id !== (el.dataset.selected ?? "");
-    if (side && fresh) side.open = id !== "" || byHand;
-    if (what) what.textContent = id ? "Selected" : left;
-    cy.elements().removeClass("faded near");
-    if (picked.empty()) {
-      panel?.replaceChildren(...summary());
-      el.dataset.selected = "";
-      return;
-    }
-    el.dataset.selected = id;
-    if (!picked.first().hasClass("box")) {
-      const edges = picked.connectedEdges().not(".order, .off");
-      edges.addClass("near");
-      const near = picked.union(edges).union(edges.connectedNodes());
-      cy.elements().not(near).not(".box").addClass("faded");
-    }
-    panel?.replaceChildren(...describe(id));
-    const [r, p] = [room(), picked.first().renderedPosition()];
-    if (fresh && small.matches && (p.y > r.y + r.h || p.y < r.y)) centre(picked.first()); // out from under the sheet
+    if (n && !u) return [`${n.label} ${n.title}`.trim(), words(n), ...(n.missing ?? []).map((m) => `needs ${m}, but no step has this number`), ...(n.notes ?? []).map((m) => `needs ${m}`)].join("\n");
+    const c = crits.get(id);
+    if (c) return `Criterion ${c.label}, ${c.done ? "met" : "not met yet"}\n${c.text}`;
+    const b = boxes.get(u?.steps[0].box ?? id)!;
+    return `${b.label}\n${b.done} of ${b.total} done${u ? "\nClick to go to its finished steps" : ""}`;
   };
-  cy.on("select unselect", selected);
 
-  cy.on("tap", "node.fold", (e) => {
-    const u = now.units.find((u) => u.id === e.target.id());
-    if (u) turn(u.steps[0].box, true);
+  // mark shows where the keyboard is, with the arrows of that step.
+  const mark = () => {
+    if (at && cy.getElementById(at).empty()) at = now.home.get(at) ?? "";
+    cy.elements().removeClass("at near");
+    el.dataset.at = at;
+    if (said) said.textContent = at && about(at);
+    if (!at) return;
+    const n = cy.getElementById(at).addClass("at");
+    n.connectedEdges().not(".order, .off").addClass("near");
+  };
+
+  // A click goes to the step or the criterion, and for finished ones folded together to the first of them.
+  const where = (id: string) => now.units.find((u) => u.id === id)?.steps[0].url ?? crits.get(id)?.url;
+  const act = (id: string, apart = false) => {
+    const url = where(id);
+    if (url) go(url, apart);
+  };
+  cy.on("tap", (e) => {
+    if (e.target === cy || e.target.isEdge()) return;
+    const by = e.originalEvent as MouseEvent | undefined;
+    act(e.target.id(), by?.ctrlKey || by?.metaKey);
   });
-  selected();
+  cy.on("mouseover mouseout", (e) => {
+    const id = e.type === "mouseover" && e.target !== cy && e.target.isNode() ? (e.target.id() as string) : "";
+    el.title = id && about(id);
+    el.classList.toggle("points", id !== "" && !!where(id));
+  });
+  panel?.addEventListener("click", (e) => (e.target as HTMLElement).closest("a") && leave());
+  panel?.replaceChildren(...summary());
 
-  // The first view is the whole map when it can be read at that size, or else what is left and what that waits for.
-  const fit = () => fitTo(cy.elements(), 24);
-  const least = 0.6;
-  fit();
-  if (cy.zoom() < least) {
-    const left = cy.collection(now.units.filter((u) => u.steps.some((n) => !n.finished)).map((u) => cy.getElementById(u.id)) as never);
-    const all = left.union(left.incomers("edge.needs").sources());
-    fitTo(all, 40);
-    if (cy.zoom() < least) {
-      cy.zoom(0.8);
-      centre(cy.getElementById(now.home.get(upNext(g)?.id ?? "") ?? ""));
-    }
-  }
-  if (cy.zoom() > 1.2) {
+  // Two views to go between, the current step and the whole map. Moving the map by hand leaves both, and then the button
+  // leads back to the current step.
+  const look = document.querySelector<HTMLElement>("[data-map=look]");
+  const current = () => cy.getElementById(now.home.get((g.nodes.find((n) => n.now) ?? upNext(g))?.id ?? "") ?? "");
+  let own = false; // the map is being moved from here, not by the reader
+  const say = (to: "now" | "whole") => {
+    if (!look || look.dataset.to === to) return;
+    look.dataset.to = to;
+    const words = to === "now" ? "Current step" : "Whole map";
+    look.querySelector("span")!.textContent = look.title = look.ariaLabel = words;
+  };
+  const unfinished = () => g.nodes.some((n) => !n.finished) && current().nonempty();
+  cy.on("viewport", () => {
+    if (!own && unfinished()) say("now");
+  });
+  const fit = () => {
+    fitTo(cy.elements(), 24);
+    if (cy.zoom() <= 1.2) return;
     cy.zoom(1.2);
     centre(cy.elements());
+  };
+  const near = () => {
+    fit();
+    cy.zoom(Math.min(1.5, Math.max(1, cy.zoom() * 1.3)));
+    centre(current());
+  };
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  // Where a view ends is worked out by going there, before anything is drawn. The map then glides to it.
+  const view = (to: "now" | "whole", glide = true) => {
+    cy.stop();
+    own = true;
+    const from = { zoom: cy.zoom(), pan: { ...cy.pan() } };
+    (to === "now" ? near : fit)();
+    say(to === "now" || !unfinished() ? "whole" : "now");
+    if (!glide || calm.matches) {
+      own = false;
+      return;
+    }
+    const end = { zoom: cy.zoom(), pan: { ...cy.pan() } };
+    cy.viewport(from);
+    cy.animate({ ...end, duration: 320, easing: "ease-in-out-cubic", complete: () => requestAnimationFrame(() => (own = false)) });
+  };
+  for (const kind of ["wheel", "pointerdown"]) {
+    el.addEventListener(kind, () => {
+      if (!own) return;
+      cy.stop(); // the reader takes over
+      own = false;
+    }, { capture: true, passive: true });
   }
+  // The first view is the whole map when it can be read at that size, or else the current step in the middle.
+  const least = 0.8; // smaller than this, the words are hard to read
+  view("whole", false);
+  if (cy.zoom() < least && unfinished()) view("now", false);
+  if (back) cy.viewport({ zoom: back.zoom, pan: back.pan });
 
   const zoom = (by: number) => cy.zoom({ level: cy.zoom() * by, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } });
   const acts: Record<string, (b: HTMLElement) => void> = {
     in: () => zoom(1.25),
     out: () => zoom(0.8),
-    fit,
+    look: () => view(look!.dataset.to as "now" | "whole"),
     order: (b) => {
       on.order = press(b);
       cy.$("edge.order").toggleClass("off", !on.order);
@@ -387,9 +370,9 @@ export function draw(el: HTMLElement, first: MapGraph): (g: MapGraph) => void {
     },
     finished: (b) => {
       on.finished = press(b);
-      opened.clear();
+      at = ""; // or the phase the keyboard is in would stay open
       rebuild();
-      fit();
+      view("whole", false);
     },
   };
   function press(b: HTMLElement): boolean {
@@ -399,9 +382,11 @@ export function draw(el: HTMLElement, first: MapGraph): (g: MapGraph) => void {
   }
   document.querySelectorAll<HTMLElement>("[data-map]").forEach((b) => b.addEventListener("click", () => acts[b.dataset.map!]?.(b)));
 
+  for (const [name, is] of Object.entries(on)) document.querySelector(`[data-map=${name}]`)?.setAttribute("aria-pressed", String(is));
+
   const walk = (by: number) => {
     const ids = now.units.map((u) => u.id);
-    const i = ids.indexOf(el.dataset.selected ?? "");
+    const i = ids.indexOf(at);
     const from = i < 0 ? ids.indexOf(now.home.get(upNext(g)?.id ?? "") ?? "") - by : i;
     show(ids[(from + by + ids.length) % ids.length]);
   };
@@ -414,20 +399,21 @@ export function draw(el: HTMLElement, first: MapGraph): (g: MapGraph) => void {
     "+": () => zoom(1.25),
     "=": () => zoom(1.25),
     "-": () => zoom(0.8),
-    "0": fit,
+    "0": () => view("whole"),
+    c: () => unfinished() && view("now"),
     n: () => walk(1),
     p: () => walk(-1),
-    Enter: () => {
-      const u = now.units.find((u) => u.fold && u.id === el.dataset.selected);
-      if (u) turn(u.steps[0].box, true);
+    Enter: () => act(at),
+    Escape: () => {
+      at = "";
+      mark();
     },
-    Escape: () => cy.elements().unselect(),
   };
   el.addEventListener("keydown", (e) => {
-    const act = e.ctrlKey || e.metaKey || e.altKey ? undefined : keys[e.key.length === 1 ? e.key.toLowerCase() : e.key];
-    if (act) {
+    const does = e.ctrlKey || e.metaKey || e.altKey ? undefined : keys[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+    if (does) {
       e.preventDefault();
-      act();
+      does();
     }
   });
 
@@ -438,18 +424,15 @@ export function draw(el: HTMLElement, first: MapGraph): (g: MapGraph) => void {
   void document.fonts.ready.then(restyle);
   el.dataset.drawn = String(first.nodes.length);
 
-  // The view and the selection stay as they are: a change shows where the reader is looking.
+  // The view stays as it is: a change shows where the reader is looking.
   function rebuild(): void {
-    const was = el.dataset.selected;
-    replacing = true;
-    now = plan(g, on, opened, was); // was: a step finished while it is selected stays in view
+    now = plan(g, on, at); // at: a step finished while the keyboard is on it stays in view
     cy.batch(() => {
       cy.elements().remove();
       cy.add(elements(g, now, on));
-      if (was) cy.getElementById(was).select();
     });
-    replacing = false;
-    selected();
+    mark();
+    panel?.replaceChildren(...summary());
     el.dataset.drawn = String(g.nodes.length);
   }
   return (newer) => {

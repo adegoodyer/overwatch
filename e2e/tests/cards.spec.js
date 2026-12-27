@@ -62,6 +62,8 @@ test.beforeEach(async ({ page }) => {
   await page.goto(`${base}/signin`);
   await page.locator("input[type=password]").fill(token);
   await page.keyboard.press("Enter");
+  await expect(page.locator("h1")).toHaveText("Home");
+  await page.goto(`${base}/sessions`);
   await expect(page.locator("#live")).toHaveAccessibleName("Live updates: live");
   await expect(page.locator(".run")).toHaveCount(3);
 });
@@ -95,7 +97,7 @@ test("prompts stack as they come, and each card goes once it is answered", async
   await expect(cards(page).getByRole("button", { name: "Allow once" })).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(cards(page)).toHaveCount(0);
-  await expect(page).toHaveURL(`${base}/`);
+  await expect(page).toHaveURL(`${base}/sessions`);
 });
 
 test("a second click meant for the card that left doesn't answer the one that takes its place", async ({ page }) => {

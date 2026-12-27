@@ -1,0 +1,15 @@
+{
+  "name": "overwatch",
+  "description": "The plugin for Overwatch, a live board for projects built with Claude Code",
+  "owner": {
+    "name": "Adrian Goodyer",
+    "url": "https://github.com/adegoodyer"
+  },
+  "plugins": [
+    {
+      "name": "overwatch-sessions",
+      "source": "./plugin",
+      "description": "Shows your running Claude Code sessions in Overwatch, and lets you answer their prompts there if you turn that on"
+    }
+  ]
+}

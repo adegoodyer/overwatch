@@ -12,7 +12,12 @@ Sessions started in the folders of OVERWATCH_SESSIONS_SKIP (separated by ":")
 are never written. One started elsewhere that touches a file there stays listed,
 but without a line of its messages from then on. Setting it up: docs/sessions.md.
 
-Added to the PermissionRequest event as well, it also puts VS Code's permission
+It is installed as a plugin (hooks/hooks.json beside it, which adds --plugin), or
+copied and named in Claude Code's settings by hand. As a plugin its settings are
+the plugin's options.
+
+On the PermissionRequest event, which a plugin passes on only when its option
+answer_prompts is on, it also puts VS Code's permission
 prompts and Claude's questions on Overwatch's home page and waits for the answer given there. The
 prompt in VS Code stays open and the first answer counts. This is the only time
 it prints anything. It always exits 0.
@@ -35,7 +40,10 @@ CLAUDE = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(HOME, ".claude")
 OUT = os.path.expanduser(os.environ.get("OVERWATCH_SESSIONS_DIR") or "~/.local/state/overwatch/sessions")
 PROMPTS = os.path.expanduser(os.environ.get("OVERWATCH_PROMPTS_DIR") or "~/.local/state/overwatch/prompts")
 LONGEST = 100_000  # characters of a prompt; Overwatch can't allow a longer one
-SKIP = [os.path.realpath(os.path.expanduser(p)) for p in os.environ.get("OVERWATCH_SESSIONS_SKIP", "").split(":") if p]
+PLUGIN = "--plugin" in sys.argv[1:]
+ANSWERS = not PLUGIN or os.environ.get("CLAUDE_PLUGIN_OPTION_ANSWER_PROMPTS", "").lower() == "true"  # by hand, the event itself is the choice
+LEAVE_OUT = os.environ.get("OVERWATCH_SESSIONS_SKIP") or (PLUGIN and os.environ.get("CLAUDE_PLUGIN_OPTION_SKIP_FOLDERS")) or ""
+SKIP = [os.path.realpath(os.path.expanduser(p.strip())) for p in LEAVE_OUT.split(":") if p.strip()]
 EDITS = {"Edit", "Write", "NotebookEdit"}
 ASKS = {"AskUserQuestion": "an answer", "ExitPlanMode": "a decision on its plan"}
 NOTICES = {"permission_prompt": "permission", "elicitation_dialog": "an answer", "elicitation_url_dialog": "an answer"}
@@ -481,7 +489,7 @@ def main():
                 rec["last"] = ""
             save(rec)
             settle(sid, event)
-            if event.get("hook_event_name") == "PermissionRequest":
+            if event.get("hook_event_name") == "PermissionRequest" and ANSWERS:
                 permission(sid, event, native, rec)
                 return
 

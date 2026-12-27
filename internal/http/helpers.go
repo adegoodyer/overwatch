@@ -41,13 +41,16 @@ var helpers = template.FuncMap{
 		}
 		return id
 	},
-	"html": func(s string) template.HTML { return template.HTML(s) }, //nolint:gosec // only render's sanitised output is passed in
-	"plural": func(n int, one, many string) string {
-		if n == 1 {
-			return fmt.Sprintf("%d %s", n, one)
-		}
-		return fmt.Sprintf("%d %s", n, many)
-	},
+	"html":   func(s string) template.HTML { return template.HTML(s) }, //nolint:gosec // only render's sanitised output is passed in
+	"plural": plural,
+}
+
+// plural is a count with its noun.
+func plural(n int, one, many string) string {
+	if n == 1 {
+		return fmt.Sprintf("%d %s", n, one)
+	}
+	return fmt.Sprintf("%d %s", n, many)
 }
 
 // progressBar is progress as a line that fills, beside a count that says the same.

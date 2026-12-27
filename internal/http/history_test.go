@@ -119,7 +119,6 @@ func TestActivityFilters(t *testing.T) {
 		"/activity?project=example%2Fledger&change=docs":    "a doc.",
 		"/activity?project=example%2Fother&change=progress": "",
 		"/activity?project=nobody&change=nothing":           "a step. a doc. a decision. a commit.",
-		"/?change=decisions":                                "a decision.",
 		"/p/example/ledger?change=docs":                     "a doc.",
 	} {
 		body := get(t, s, "localhost:8686", url).Body.String()

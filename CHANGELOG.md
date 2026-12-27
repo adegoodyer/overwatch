@@ -2,6 +2,38 @@
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-27
+
+### Added
+
+- a new home page that answers two questions. **Waiting for you** gathers what only you can move forward in every project: steps marked as yours, unanswered questions, built phases with criteria to check, proposed decisions and worktrees left for a day. **Since you last looked** adds up what was done in each project
+- the home page's list can be sorted three ways: **Finish what's started** has each project's earliest unfinished phase first, **Unblock the most** what the most steps need, and **By kind** keeps the same kind of work together. **Do first** keeps an entry at the top until it is done
+- stars: star the projects you are working on and they come first on every page. **Settings** can turn off putting them first
+- every phase in a project's list of phases opens and closes, and one button does them all
+- the sessions hook is a Claude Code plugin, installed with `claude plugin install overwatch-sessions --marketplace adegoodyer/overwatch`. Answering prompts and leaving folders out are options of it. A hook you copied by hand still works; its file is now `plugin/claude-sessions.py`
+- `overwatch init` reads the plans it finds. It adds the column names and marks they use to the config, finds a folder for each feature, such as `specs/001-login/tasks.md`, and points out a roadmap in an unusual place
+- a warning, on the project's page and in `overwatch check`, when a table says a row is done in a way Overwatch doesn't read, such as `Done` in a column called `State`. It names the settings to change. Before, the row silently counted as still to do
+
+### Changed
+
+- there are no more downloads for macOS, because Overwatch isn't tested there. The README says why
+- the README covers what Overwatch does, installing, configuring and using it, with recordings of the board and the command line. The checks have [a page of their own](docs/checks.md)
+- the sessions have a page of their own, at `/sessions`, and are no longer on the home page. The count in the tab's title and the notifications need that page open
+- Projects is one table. Those without a plan are in it too, and **Filter and sort** can leave them out or show only them
+- the list on Roadmaps has one line per project, so it fits without a scrollbar
+- each project on Phases has a button to its full map, and **Reset to lists** at the top turns every project back to a list
+- the maps are easier to read: stronger outlines and arrows, a progress bar in each phase and the current phase or step filled in. A big map opens at a size where its words can be read
+- switching a project between List and Map on Phases fades from one to the other and glides to the new height
+- a map's **Fit** button is now a switch between the current step and the whole map. After you drag or zoom the map yourself, it goes back to the current step
+- a map moves when you drag it from anywhere, steps and phases included
+- clicking a step or a folded phase on a map goes to it in the app instead of opening a panel over the map, and going back returns to the map as you left it. Pointing at a step shows its full name
+- a map's key starts closed, and a map too big to read whole opens with the current step in the middle
+
+### Fixed
+
+- Overwatch stops at once. It could take 5 seconds with a page open, because browsers keep a spare connection
+- the key above a doc's changes, which says how added and removed text look, was stretched across the page
+
 ## [0.10.0] - 2026-12-27
 
 ### Changed
@@ -238,7 +270,7 @@ lookout is now called Overwatch. To move from v0.6: rename `lookout.yaml` to `ov
 ## [0.1.0] - 2026-12-23
 
 ### Added
-- `lookout.yaml`, named by `LOOKOUT_CONFIG`: the repos to read with their worktrees, where each project's docs are (the App Factory layout by default), the words the docs use, the checks and the board-sync targets. `lookout serve` won't start without a valid one
+- `lookout.yaml`, named by `LOOKOUT_CONFIG`: the repos to read with their worktrees, where each project's docs are (numbered files in `docs/` by default), the words the docs use, the checks and the board-sync targets. `lookout serve` won't start without a valid one
 - `schema/lookout.schema.json`: the config's JSON Schema, for editors and for `lookout check [file]`, which reports every problem with its line - including what a schema can't catch, such as two repos with one name or a sync target over plain http to another machine
 - `LOOKOUT_TOKEN_FILE`: an access token of at least 32 characters. When set, every page asks for it once per browser and keeps a keyed hash of it - never the token - in an `HttpOnly`, `SameSite=Strict` cookie; health checks stay open. A host beyond this machine is allowed only with one
 - every form lookout serves carries a per-start token and is accepted only from an allowed host, so another site can't make your browser submit one
