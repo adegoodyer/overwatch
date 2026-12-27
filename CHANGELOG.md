@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.12.2] - 2026-12-27
+
+### Changed
+
+- the menu that orders the home page's list is called **Strategy** instead of **Sort**
+
 ## [0.12.1] - 2026-12-27
 
 ### Changed

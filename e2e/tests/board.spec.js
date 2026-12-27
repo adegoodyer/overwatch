@@ -305,6 +305,7 @@ test("the list on Home is sorted the way that is chosen, with what is put first 
   const lines = page.locator(".brief > section:first-child > .waits > .wait");
   const order = () => lines.locator(".wait-what > a").allInnerTexts();
   const menu = page.locator(".sorting");
+  await expect(menu.locator("summary")).toContainText("Strategy:");
   await expect(menu.locator("summary")).toHaveText(/Finish what's started/);
   const usual = await order();
   await menu.locator("summary").click();

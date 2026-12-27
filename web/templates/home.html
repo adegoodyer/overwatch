@@ -8,7 +8,7 @@
 <div class="brief">
 <section aria-labelledby="h-wait">
   <div class="brief-h"><h2 id="h-wait">Waiting for you <span class="count">{{.Total}}</span></h2>
-    {{if gt .Total 1}}<details class="menu sorting" data-keep="sorting"><summary><span>Sort:</span> {{.Sort}}</summary>
+    {{if gt .Total 1}}<details class="menu sorting" data-keep="sorting"><summary><span>Strategy:</span> {{.Sort}}</summary>
       <form method="post" action="/sort" data-quiet="order"><input type="hidden" name="csrf" value="{{csrf}}">{{range .Sorts}}<button type="submit" name="by" value="{{.By}}" aria-pressed="{{.On}}"><b>{{.Name}}</b> {{.About}}</button>{{end}}</form></details>{{end}}</div>
   {{if .Total}}{{if gt (len .Kinds) 2}}<nav class="filter-row" aria-label="Kind">{{range .Kinds}}<a href="{{.URL}}"{{if .On}} aria-current="true"{{end}}>{{.Label}} <span class="count">{{.N}}</span></a>{{end}}</nav>{{end}}
   <ul class="panel waits">{{range .First}}{{template "wait" .}}{{end}}</ul>
