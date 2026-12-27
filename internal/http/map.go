@@ -65,15 +65,11 @@ func (s *Server) projectSteps(w http.ResponseWriter, r *http.Request, view strin
 	s.renderSteps(w, view, p, mapPage{MapURL: at("phases/map"), ListURL: at("phases"), GraphURL: at("graph.json"), Criteria: len(g.Criteria) > 0, List: listed(g), projectPage: pp})
 }
 
-func (s *Server) portfolioMap(w http.ResponseWriter, _ *http.Request) {
-	s.portfolioPhases(w, "map", s.livePage(phasesTitle("map")))
-}
-func (s *Server) portfolioList(w http.ResponseWriter, _ *http.Request) {
-	s.portfolioPhases(w, "list", s.livePage(phasesTitle("list")))
-}
-
-func (s *Server) portfolioPhases(w http.ResponseWriter, view string, p page) {
-	s.renderSteps(w, view, p, mapPage{MapURL: "/phases/map", ListURL: "/phases", GraphURL: "/graph.json", List: listed(graph.Portfolio(s.opts.Boards.Current()))})
+// phases is every project's phases, each project as a list or a small map.
+func (s *Server) phases(w http.ResponseWriter, _ *http.Request) {
+	p := s.livePage("Phases")
+	p.Data = listed(graph.Portfolio(s.opts.Boards.Current()))
+	s.render(w, "phases", p)
 }
 
 func phasesTitle(view string) string {
@@ -96,10 +92,6 @@ func (s *Server) projectGraph(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, graph.Project(s.opts.Boards.Current(), pp.P, pp.V))
-}
-
-func (s *Server) portfolioGraph(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, graph.Portfolio(s.opts.Boards.Current()))
 }
 
 func writeJSON(w http.ResponseWriter, v any) {

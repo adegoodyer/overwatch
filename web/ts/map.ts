@@ -3,7 +3,7 @@
 // budget of its own in cmd/build. What it draws, and the list page, come from internal/graph.
 
 import cytoscape from "./vendor/cytoscape.js";
-import { type Box, type Crit, type Edge, type MapGraph, type Plan, type Step, type Unit, crit, gap, isPortfolio, plan, step } from "./maplayout.js";
+import { type Box, type Crit, type Edge, type MapGraph, type Plan, type Step, type Unit, crit, gap, plan, step } from "./maplayout.js";
 
 // Where a step is unfinished, what it still waits for.
 const before = (g: MapGraph, id: string, kinds: Edge["kind"][]) => g.edges.filter((e) => e.to === id && kinds.includes(e.kind)).map((e) => e.from);
@@ -15,7 +15,6 @@ function ready(g: MapGraph): Step[] {
   const boxes = new Map(g.boxes.map((b) => [b.id, b]));
   return g.nodes.filter((n) => {
     if (n.finished || n.state === "blocked" || boxes.get(n.box)!.other) return false;
-    if (n.state === "current") return true;
     const first = before(g, n.id, ["needs", "order"]);
     if (first.length) return first.every((id) => nodes.get(id)?.finished);
     return before(g, n.box, ["order"]).every((id) => boxes.get(id)!.done === boxes.get(id)!.total);
@@ -51,7 +50,7 @@ function keepStylesOut(): void {
 const cut = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
 
 function words(n: Step): string {
-  return n.state + (n.cycle ? " - cycle" : "") + (n.yours ? " - yours" : "") + (n.count ? ` - ${n.count}` : "");
+  return n.state + (n.cycle ? " - cycle" : "") + (n.yours ? " - yours" : "");
 }
 
 function styles(): cytoscape.StylesheetStyle[] {
@@ -107,10 +106,8 @@ function link(text: string, href: string): HTMLElement {
 const wide = 25; // the letters that fit across a step
 
 const foldLabel = (u: Unit, b: Box) => {
-  const many = `${u.steps.length} ${u.steps[0].count ? "phase" : "step"}${u.steps.length === 1 ? "" : "s"} done`;
-  if (!u.parent) return `${cut(`✓ ${b.label}`, wide)}\n${many}`;
-  if (!u.steps[0].count) return `✓ ${many}`;
-  return `✓ ${u.steps[0].label} - ${u.steps[u.steps.length - 1].label}\n${many}`;
+  const many = `${u.steps.length} step${u.steps.length === 1 ? "" : "s"} done`;
+  return u.parent ? `✓ ${many}` : `${cut(`✓ ${b.label}`, wide)}\n${many}`;
 };
 
 // elements is the graph as Cytoscape takes it, in place, with what is switched off hidden.
@@ -265,9 +262,8 @@ export function draw(el: HTMLElement, first: MapGraph): (g: MapGraph) => void {
 
   // summary is what the panel says when nothing is selected: what can be done next and what can't, and why.
   function summary(): Node[] {
-    const portfolio = isPortfolio(g);
     const mine = g.nodes.filter((n) => !n.finished && !boxes.get(n.box)!.other);
-    const full = (n: Step) => `${portfolio ? boxes.get(n.box)!.project + " " : ""}${n.label} ${n.title}`.trim();
+    const full = (n: Step) => `${n.label} ${n.title}`.trim();
     const can = ready(g);
     const stuck = mine.filter((n) => n.state === "blocked");
     const why = (n: Step) => {
@@ -278,14 +274,13 @@ export function draw(el: HTMLElement, first: MapGraph): (g: MapGraph) => void {
       return names.length ? `waits for ${names.join(", ")}` : "";
     };
     const later = mine.length - can.length - stuck.length;
-    const what = portfolio ? "phase" : "step";
-    const more = make("p", later ? `${later} more ${what}${later === 1 ? " comes" : "s come"} after those.` : "");
+    const more = make("p", later ? `${later} more step${later === 1 ? " comes" : "s come"} after those.` : "");
     more.className = "panel-state";
     const tip = make("p", hint);
     tip.className = "panel-state";
     return [
       make("h2", mine.length ? "What's left" : "Everything is finished"),
-      ...list(portfolio ? "Under way" : "Ready to start", can.map((n) => go(n.id, full(n), n.yours ? "yours" : ""))),
+      ...list("Ready to start", can.map((n) => go(n.id, full(n), n.yours ? "yours" : ""))),
       ...list("Blocked", stuck.map((n) => go(n.id, full(n), [n.yours ? "yours" : "", why(n)].filter(Boolean).join(", ")))),
       ...(later ? [more] : []),
       tip,
@@ -304,22 +299,21 @@ export function draw(el: HTMLElement, first: MapGraph): (g: MapGraph) => void {
     const b = boxes.get(u?.steps[0].box ?? id);
     if (b && !nodes.has(id)) {
       const steps = u?.steps ?? g.nodes.filter((n) => n.box === b.id);
-      const what = steps[0]?.count ? "phases" : "steps";
-      const can = u ? button(`Show its ${what}`, () => turn(b.id, true)) : opened.has(b.id) && !on.finished ? button(`Fold its finished ${what}`, () => turn(b.id, false)) : undefined;
+      const can = u ? button("Show its steps", () => turn(b.id, true)) : opened.has(b.id) && !on.finished ? button("Fold its finished steps", () => turn(b.id, false)) : undefined;
       const links = make("p", "", ...(can ? [can] : []));
       links.className = "links";
-      return [make("h2", b.label), state(`${b.done} of ${b.total} done`), ...(can ? [links] : []), ...list(what, steps.map((n) => go(n.id, `${n.label} ${n.title}`.trim(), words(n))))];
+      return [make("h2", b.label), state(`${b.done} of ${b.total} done`), ...(can ? [links] : []), ...list("steps", steps.map((n) => go(n.id, `${n.label} ${n.title}`.trim(), words(n))))];
     }
     const n = nodes.get(id)!;
     const ends = (mine: "from" | "to", far: "from" | "to") => g.edges.filter((e) => e.kind === "needs" && e[mine] === id).map((e) => nodes.get(e[far])!).map((o) => go(o.id, name(o, n), o.state));
     const met = g.edges.filter((e) => e.kind === "criterion" && e.to === id).map((e) => crits.get(e.from)!);
-    const links = make("p", "", link(n.count ? "Open its map" : "Open the step", n.url), link("Roadmap", n.doc), ...(n.source ? [link("Source", n.source)] : []));
+    const links = make("p", "", link("Open the step", n.url), link("Roadmap", n.doc), ...(n.source ? [link("Source", n.source)] : []));
     links.className = "links";
     const said = [...(n.missing ?? []).map((m) => `${m} - no step has this number`), ...(n.notes ?? [])];
     return [
-      make("h2", `${n.label} ${n.count ? n.title : ""}`.trim() || "Step"),
+      make("h2", n.label || "Step"),
       state(`${words(n)} - ${boxes.get(n.box)!.label}`),
-      ...(n.count ? [] : [make("p", n.text)]),
+      make("p", n.text),
       ...list("Needs", [...ends("to", "from"), ...said.map((s) => make("li", s))]),
       ...list("Waiting on it", ends("from", "to")),
       ...list("Criteria", met.map((m) => make("li", m.done ? "✓ " : "", link(m.label, m.url), make("span", m.text)))),
@@ -367,17 +361,10 @@ export function draw(el: HTMLElement, first: MapGraph): (g: MapGraph) => void {
   if (cy.zoom() < least) {
     const left = cy.collection(now.units.filter((u) => u.steps.some((n) => !n.finished)).map((u) => cy.getElementById(u.id)) as never);
     const all = left.union(left.incomers("edge.needs").sources());
-    if (isPortfolio(g)) {
-      const box = cy.elements().boundingBox();
-      const r = room();
-      cy.zoom(Math.min(1, Math.max(least, (r.w - 48) / box.w)));
-      cy.pan({ x: 24 - box.x1 * cy.zoom(), y: r.y + 24 - box.y1 * cy.zoom() });
-    } else {
-      fitTo(all, 40);
-      if (cy.zoom() < least) {
-        cy.zoom(0.8);
-        centre(cy.getElementById(now.home.get(upNext(g)?.id ?? "") ?? ""));
-      }
+    fitTo(all, 40);
+    if (cy.zoom() < least) {
+      cy.zoom(0.8);
+      centre(cy.getElementById(now.home.get(upNext(g)?.id ?? "") ?? ""));
     }
   }
   if (cy.zoom() > 1.2) {

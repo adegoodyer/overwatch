@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-27
+
+### Changed
+
+- Phases gives each project a box, with its name and progress on the left and its phases beside them, each with a progress bar. A click anywhere on List / Map switches between the two
+- Your steps has Ready for you and Coming up side by side, with each step's project, name and details on lines of their own
+- Roadmaps has the project's progress and current step above the roadmap, and its sections beside it on a wide screen
+- the Live button has a border on every page
+
+### Removed
+
+- the map of all projects together. Each project still has its own map, on Phases and on its own page, and the old address goes to Phases
+
 ## [0.9.2] - 2026-12-26
 
 ### Changed

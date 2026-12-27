@@ -128,15 +128,16 @@ func New(o Options) (*Server, error) {
 	}
 	mux.HandleFunc("GET /roadmaps", s.roadmaps)
 	mux.HandleFunc("GET /roadmaps/{repo}/{project}", s.roadmaps)
-	mux.HandleFunc("GET /phases", s.portfolioList)
-	mux.HandleFunc("GET /phases/map", s.portfolioMap)
-	mux.HandleFunc("GET /graph.json", s.portfolioGraph)
+	mux.HandleFunc("GET /phases", s.phases)
+	// every project on one map, up to v0.9
+	mux.Handle("GET /map", http.RedirectHandler("/phases", http.StatusMovedPermanently))
+	mux.Handle("GET /phases/map", http.RedirectHandler("/phases", http.StatusMovedPermanently))
 	mux.HandleFunc("GET /worktrees", s.worktrees)
 	mux.HandleFunc("GET /activity", s.activity)
 	mux.Handle("GET /yours", http.RedirectHandler("/steps", http.StatusMovedPermanently)) // where it was up to v0.6
 	// where the map and the list were up to v0.7
+	mux.HandleFunc("GET /list", movedTo("list", "phases"))
 	for old, now := range map[string]string{"map": "phases/map", "list": "phases"} {
-		mux.HandleFunc("GET /"+old, movedTo(old, now))
 		mux.HandleFunc("GET /p/{repo}/{project}/"+old, movedTo(old, now))
 	}
 	mux.HandleFunc("GET /search", s.searchPage)

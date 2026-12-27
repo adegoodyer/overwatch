@@ -205,12 +205,12 @@ test("your steps are split into those you can start and those that wait, which s
   await expect(page).toHaveURL(/\/steps$/);
   await expect(page.locator("h1")).toHaveText("Your steps");
   await expect(page.locator(".site-nav a")).toHaveText(["Sessions", "Projects", "Roadmaps", "Phases", "Steps", "Worktrees", "Activity"]);
-  await expect(page.getByRole("heading", { name: "Recent changes" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Recent changes" })).toHaveCount(0);
   const part = (name) => page.locator("section").filter({ has: page.getByRole("heading", { name }) });
   await expect(part("Ready for you").locator("li")).toHaveCount(1);
   await expect(part("Ready for you")).toContainText("stuck rollouts");
   await expect(part("Coming up")).toContainText("a second provider's format");
-  await expect(part("Coming up")).toContainText("after 1.2 CSV import for the first provider");
+  await expect(part("Coming up")).toContainText("Waits for 1.2 CSV import for the first provider");
   await expect(part("Coming up")).not.toContainText("Accounts and Imports");
   await expect(part("Ready for you").locator(".mine-part")).toHaveText("say how long is stuck");
   await part("Ready for you").getByRole("link").click();
@@ -226,6 +226,13 @@ test("Roadmaps lists every project's roadmap beside the one being read", async (
   await list.getByRole("link", { name: "ledger" }).click();
   await expect(list.locator("[aria-current]")).toContainText("ledger");
   await expect(page.locator(".prose")).toContainText("a second provider's format");
+  await expect(page.locator(".reader-h h2")).toHaveText("ledger");
+  await expect(page.locator(".reader-h")).toContainText(/\d+ \/ \d+ steps/);
+  await page.setViewportSize({ width: 1500, height: 800 }); // with the room, its sections are beside it
+  const outline = page.getByRole("navigation", { name: "On this page" });
+  await expect(outline.locator(".on")).toHaveCount(1);
+  await outline.locator(".on a").click();
+  await expect(page).toHaveURL(/#./);
   await page.getByRole("navigation", { name: "Versions of this roadmap" }).getByRole("link", { name: "feature-search" }).click();
   await expect(page).toHaveURL(/\/roadmaps\/example\/ledger\?v=feature-search$/);
   await page.setViewportSize({ width: 390, height: 800 }); // one at a time on a phone

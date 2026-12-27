@@ -109,7 +109,7 @@ test("an arrow between finished steps shows only when one is selected", async ({
   expect(await seen(page, "edge.needs")).toBeGreaterThan(all);
 });
 
-for (const path of [ledger, "/p/example/wallboard/phases/map", "/p/example/rollouts/phases/map", "/phases/map"]) {
+for (const path of [ledger, "/p/example/wallboard/phases/map", "/p/example/rollouts/phases/map"]) {
   test(`no arrow runs behind a step it doesn't join: ${path}`, async ({ page }) => {
     await open(page, path);
     const check = (cy) => {
@@ -217,18 +217,13 @@ test("the map follows the theme", async ({ page }) => {
   await expect.poll(colour).not.toBe(was);
 });
 
-// UAT 4.8, and the portfolio.
-test("a roadmap with no Needs column, and every project, still draw", async ({ page }) => {
+// UAT 4.8
+test("a roadmap with no Needs column still draws", async ({ page }) => {
   await open(page, "/p/example/certs/phases/map");
   await expect(page.locator("#map-panel")).toContainText("Everything is finished");
   await page.click("[data-map=finished]");
   expect(await seen(page, "edge.order")).toBe(1);
   expect(await seen(page, "edge.needs")).toBe(0);
-  await open(page, "/phases/map");
-  expect(await seen(page, "edge.needs")).toBeGreaterThan(0);
-  await page.locator(".map").focus();
-  await page.keyboard.press("n");
-  await expect(page.locator("#map-panel").getByRole("link", { name: "Open its map" })).toBeVisible();
 });
 
 // UAT N.14
@@ -304,11 +299,11 @@ test("fitting the map leaves nothing behind the key", async ({ page }) => {
 
 test("the map and the list are pages of their own, and each leads to the other in the same version", async ({ page }) => {
   await page.goto(ledger + "?v=feature-search");
-  await page.locator(".map-head").getByRole("link", { name: "List" }).click();
+  await page.locator(".map-head").getByRole("link", { name: "Show as a list" }).click();
   await expect(page).toHaveURL(/\/ledger\/phases\?v=feature-search$/);
   await expect(page.locator(".map-list li").filter({ hasText: "CSV import" })).toHaveCount(1);
   await expect(page.locator(".map")).toHaveCount(0);
-  await page.getByRole("link", { name: "Map", exact: true }).and(page.locator(".seg a")).click();
+  await page.getByRole("link", { name: "Show as a map" }).click({ position: { x: 12, y: 12 } }); // on List: a click anywhere turns it over
   await expect(page).toHaveURL(/\/ledger\/phases\/map\?v=feature-search$/);
   await page.locator(".map-versions summary").click();
   await page.getByRole("link", { name: "main checkout" }).click();
@@ -324,13 +319,15 @@ test("Phases opens on the list, for every project and for one", async ({ page })
   await page.goto("/p/example/ledger");
   await page.locator(".tabs").getByRole("link", { name: "Phases" }).click();
   await expect(page).toHaveURL(/\/ledger\/phases$/);
-  await expect(page.locator(".seg [aria-current]")).toHaveText("List");
+  await expect(page.locator(".flip .on")).toHaveText("List");
 });
 
 test("each project on Phases switches between a list and a small map, and stays as it was left", async ({ page }) => {
   await page.goto("/phases");
   const part = (name) => page.locator("[data-phases]").filter({ has: page.getByRole("heading", { name }) });
-  await part("wallboard").getByRole("button", { name: "Map" }).click();
+  const flip = part("wallboard").getByRole("switch");
+  await flip.click({ position: { x: 12, y: 12 } }); // on List: a click anywhere turns it over
+  await expect(flip).toBeChecked();
   await expect(part("wallboard").locator(".flow")).toBeVisible();
   await expect(part("wallboard").locator(".map-list")).toBeHidden();
   await expect(part("ledger").locator(".map-list")).toBeVisible();
@@ -341,10 +338,12 @@ test("each project on Phases switches between a list and a small map, and stays 
   await page.reload();
   await expect(part("wallboard").locator(".flow li")).toHaveCount(4);
   await expect(part("wallboard").locator(".flow")).toBeVisible();
-  await part("wallboard").getByRole("button", { name: "List" }).click();
+  await flip.click({ position: { x: 12, y: 12 } });
   await expect(part("wallboard").locator(".map-list")).toBeVisible();
-  await page.getByRole("link", { name: "All projects on one map" }).click();
-  await expect(page).toHaveURL(/\/phases\/map$/);
+  await flip.click();
+  await expect(part("wallboard").locator(".flow")).toBeVisible();
+  await page.goto("/phases/map"); // every project on one map, up to v0.9
+  await expect(page).toHaveURL(/:\d+\/phases$/);
 });
 
 test("on a phone a tapped step stays in sight above its sheet", async ({ page }) => {

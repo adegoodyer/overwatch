@@ -17,8 +17,9 @@ function show(section: HTMLElement): void {
   const map = maps.has(section.dataset.phases!);
   section.querySelector<HTMLElement>(".map-list")!.hidden = map;
   section.querySelector<HTMLElement>(".flow")!.hidden = !map;
-  section.querySelector<HTMLElement>(".seg")!.hidden = false; // it does nothing without this script
-  section.querySelectorAll<HTMLElement>("[data-show]").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.show === "map") === map)));
+  const b = section.querySelector<HTMLElement>("[data-show]")!;
+  b.hidden = false; // it does nothing without this script
+  b.setAttribute("aria-checked", String(map));
 }
 
 const all = () => document.querySelectorAll<HTMLElement>("[data-phases]").forEach(show);
@@ -27,8 +28,8 @@ document.addEventListener("click", (e) => {
   const b = (e.target as Element).closest<HTMLElement>("[data-show]");
   const section = b?.closest<HTMLElement>("[data-phases]");
   if (!b || !section) return;
-  if (b.dataset.show === "map") maps.add(section.dataset.phases!);
-  else maps.delete(section.dataset.phases!);
+  const id = section.dataset.phases!;
+  if (!maps.delete(id)) maps.add(id);
   try {
     if (maps.size) localStorage.setItem(KEY, JSON.stringify([...maps]));
     else localStorage.removeItem(KEY);

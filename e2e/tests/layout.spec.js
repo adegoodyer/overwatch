@@ -20,7 +20,7 @@ for (const path of pages) {
 }
 
 test("the menu is a rail down the left of a wide window and a bar along the top of a narrow one", async ({ page }) => {
-  for (const path of ["/", "/phases/map"]) {
+  for (const path of ["/", "/p/example/ledger/phases/map"]) {
     for (const [width, height] of [[1360, 768], [1360, 620], [920, 620], [820, 768]]) {
       await page.setViewportSize({ width, height });
       await page.goto(path);
@@ -41,7 +41,7 @@ test("the menu stays where it is from page to page, connected or not", async ({ 
   for (const width of [820, 1360]) {
     await page.setViewportSize({ width, height: 768 });
     const seen = new Set();
-    for (const path of ["/", "/projects", "/roadmaps", "/phases", "/phases/map", "/steps", "/worktrees", "/activity", "/settings"]) {
+    for (const path of ["/", "/projects", "/roadmaps", "/phases", "/p/example/ledger/phases/map", "/steps", "/worktrees", "/activity", "/settings"]) {
       await page.goto(path, { waitUntil: "commit" });
       const at = async () => seen.add(Math.round((await page.locator(".site-nav a").first().boundingBox()).x));
       await page.evaluate(() => document.fonts.ready);
@@ -103,15 +103,15 @@ test("the two lists below the timeline are equally wide and start level", async 
 test("Live is at the top right of every page that updates, and left of the hours on the home page, clear of both", async ({ page }) => {
   for (const width of [1440, 820, 360]) {
     await page.setViewportSize({ width, height: 800 });
-    for (const path of ["/", "/projects", "/roadmaps", "/phases", "/phases/map", "/p/example/ledger", "/worktrees", "/activity"]) {
+    for (const path of ["/", "/projects", "/roadmaps", "/phases", "/steps", "/p/example/ledger/phases/map", "/p/example/ledger", "/worktrees", "/activity"]) {
       await page.goto(path);
       const live = await page.locator("#live").boundingBox();
-      if (path === "/phases/map" && width === 360) continue; // a phone's map has no room for it
       const hours = path === "/" ? await page.locator(".home-h .seg").boundingBox() : { x: width, y: live.y, height: live.height };
       expect(hours.x - live.x - live.width, `${path} at ${width}`).toBeGreaterThanOrEqual(0);
       expect(hours.x - live.x - live.width, `${path} at ${width}`).toBeLessThan(50);
       expect(Math.abs(hours.y + hours.height / 2 - live.y - live.height / 2), `${path} at ${width}: level`).toBeLessThanOrEqual(1);
       expect(live.y).toBeLessThan(width > 900 ? 40 : 180);
+      expect(await page.locator("#live").evaluate((e) => getComputedStyle(e).borderTopWidth), `${path}: in a box`).toBe("1px");
       const over = await page.evaluate((b) => [...document.querySelectorAll("#main :is(a, button, summary, h1, input)")].filter((e) => {
         const words = document.createRange();
         words.selectNodeContents(e);

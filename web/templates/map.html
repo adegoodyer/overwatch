@@ -1,12 +1,12 @@
 {{define "content"}}{{with .Data}}
-{{if .List}}<div class="map" data-graph="{{.GraphURL}}" tabindex="0" role="application" aria-label="Dependency map{{if .P}} of {{.P.Name}}{{end}}" aria-describedby="map-help"><noscript>The map needs JavaScript. <a href="{{.ListURL}}">The list</a> has the same steps and what they need.</noscript></div>
+{{if .List}}<div class="map" data-graph="{{.GraphURL}}" tabindex="0" role="application" aria-label="Dependency map of {{.P.Name}}" aria-describedby="map-help"><noscript>The map needs JavaScript. <a href="{{.ListURL}}">The list</a> has the same steps and what they need.</noscript></div>
 <div id="map-head" class="map-float map-head" data-part>
-  {{if .P}}<h1><a href="/p/{{esc .P.Repo}}/{{esc .P.Name}}{{.Query}}" title="Back to the project"><span aria-hidden="true">←</span> {{.P.Name}}</a></h1>{{else}}<h1>Phases</h1>{{end}}
+  <h1><a href="/p/{{esc .P.Repo}}/{{esc .P.Name}}{{.Query}}" title="Back to the project"><span aria-hidden="true">←</span> {{.P.Name}}</a></h1>
   {{template "steps-view" .}}
-  {{if .P}}{{if or .P.Worktrees .V.Worktree}}{{$p := .P}}{{$v := .V}}<details class="map-versions" data-keep="versions">
+  {{if or .P.Worktrees .V.Worktree}}{{$p := .P}}{{$v := .V}}<details class="map-versions" data-keep="versions">
     <summary>{{if .V.Worktree}}{{.V.Checkout}}{{else}}main checkout{{end}} <span aria-hidden="true">▾</span></summary>
     <nav aria-label="Versions of this project">{{if .P.Main}}<a href="/p/{{esc .P.Repo}}/{{esc .P.Name}}/phases/map"{{if not .V.Worktree}} aria-current="true"{{end}}>main checkout</a>{{end}}{{range .P.Worktrees}}<a href="/p/{{esc $p.Repo}}/{{esc $p.Name}}/phases/map?v={{qesc .Checkout}}"{{if eq .Checkout $v.Checkout}} aria-current="true"{{end}}>{{.Checkout}}</a>{{end}}</nav>
-  </details>{{end}}{{end}}
+  </details>{{end}}
   {{if .Gone}}<p class="map-gone" role="note">{{if .Ended}}There is no worktree <b>{{.Gone}}</b> now{{else}}The worktree <b>{{.Gone}}</b> no longer changes this project{{end}}, so this is the main checkout.</p>{{end}}
 </div>
 <div class="map-foot">
@@ -14,8 +14,8 @@
     <button type="button" data-map="in" aria-label="Zoom in">+</button><button type="button" data-map="out" aria-label="Zoom out">−</button><button type="button" data-map="fit">Fit</button>
   </div>
   <details id="map-side" class="map-float map-side">
-    <summary><span>{{if .P}}What's left{{else}}Under way{{end}}</span></summary>
-    <aside id="map-panel" class="map-panel" aria-label="{{if .P}}Steps{{else}}Phases{{end}}" aria-live="polite" tabindex="0"><p id="map-hint" class="text-dim">Select a {{if .P}}step{{else}}phase{{end}} to see what it needs and what waits on it.</p></aside>
+    <summary><span>What's left</span></summary>
+    <aside id="map-panel" class="map-panel" aria-label="Steps" aria-live="polite" tabindex="0"><p id="map-hint" class="text-dim">Select a step to see what it needs and what waits on it.</p></aside>
   </details>
   <details id="map-key" class="map-float map-key" open>
     <summary>Key</summary>
@@ -27,21 +27,20 @@
       </div>
       <ul>
         <li><span class="k-node">to do</span> can be started</li>
-        {{if not .P}}<li><span class="k-node now">current</span> the phase a project is in</li>{{end}}
         <li><span class="k-node blocked">blocked</span> waits for something unfinished</li>
         <li><span class="k-node done">✓</span> finished</li>
-        <li><span class="k-box">✓ {{if .P}}phase{{else}}project{{end}}</span> finished and folded: select to open</li>
+        <li><span class="k-box">✓ phase</span> finished and folded: select to open</li>
         <li><span class="k-node aside">set aside</span> decided against</li>
         <li><span class="k-node blocked cycle">cycle</span> waits on itself</li>
         <li><svg viewBox="0 0 44 10" aria-hidden="true"><path d="M0 5h36" class="k-needs"/><path d="M36 1l7 4-7 4z" class="k-tip"/></svg> solid: the second needs the first</li>
         <li><svg viewBox="0 0 44 10" aria-hidden="true"><path d="M0 5h36" class="k-order"/><path d="M36 1l7 4-7 4z" class="k-tip dim"/></svg> dashed: the order in the doc</li>
         {{if .Criteria}}<li><svg viewBox="0 0 44 10" aria-hidden="true"><path d="M0 5h44" class="k-crit-line"/></svg> dotted: a criterion of the step</li>{{end}}
       </ul>
-      <p id="map-help" class="map-help">Arrow keys move, <kbd class="kbd">+</kbd> <kbd class="kbd">-</kbd> zoom, <kbd class="kbd">0</kbd> fits, <kbd class="kbd">N</kbd> <kbd class="kbd">P</kbd> go through the {{if .P}}steps{{else}}phases{{end}}.</p>
+      <p id="map-help" class="map-help">Arrow keys move, <kbd class="kbd">+</kbd> <kbd class="kbd">-</kbd> zoom, <kbd class="kbd">0</kbd> fits, <kbd class="kbd">N</kbd> <kbd class="kbd">P</kbd> go through the steps.</p>
     </div>
   </details>
 </div>
 <script>if(window.matchMedia("(max-width: 900px), (max-height: 560px)").matches)document.getElementById("map-key").open=false</script>
-<script src="{{asset "map.js"}}" defer></script>{{else}}{{if .P}}{{template "project-head" .}}{{else}}<h1 class="page-title">Phases</h1>{{end}}
+<script src="{{asset "map.js"}}" defer></script>{{else}}{{template "project-head" .}}
 <p class="panel mt-4 px-4 py-3 text-dim">There are no roadmap steps to draw.</p>{{end}}
 {{end}}{{end}}

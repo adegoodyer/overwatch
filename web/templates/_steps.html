@@ -1,3 +1,1 @@
-{{define "steps-view"}}<nav class="seg" aria-label="Show as">
-  <a href="{{.ListURL}}"{{if eq .View "list"}} aria-current="page"{{end}}>List</a><a href="{{.MapURL}}"{{if eq .View "map"}} aria-current="page"{{end}}>Map</a>
-</nav>{{end}}
+{{define "steps-view"}}<a class="seg flip" href="{{if eq .View "map"}}{{.ListURL}}{{else}}{{.MapURL}}{{end}}" title="Show as a {{if eq .View "map"}}list{{else}}map{{end}}"><span{{if eq .View "list"}} class="on"{{end}}>List</span> <span{{if eq .View "map"}} class="on"{{end}}>Map</span><span class="sr-only"> Show as a {{if eq .View "map"}}list{{else}}map{{end}}</span></a>{{end}}

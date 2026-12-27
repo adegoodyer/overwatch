@@ -25,9 +25,19 @@ type roadmapLink struct {
 
 type openRoadmap struct {
 	P          *board.Project
+	V          *board.View
 	Doc        *board.Doc
+	Outline    []outlined
+	PhasesURL  string
 	ProjectURL string
 	Versions   []roadmapVersion // the main checkout and each worktree that changed the roadmap; empty with none of those
+}
+
+// outlined is a heading of the roadmap, with its progress when it is a phase.
+type outlined struct {
+	Text, Anchor string
+	Done, Total  int
+	Now          bool
 }
 
 type roadmapVersion struct {
@@ -94,6 +104,37 @@ func openedRoadmap(p *board.Project, checkout string) *openRoadmap {
 	if p.Main != nil && len(out.Versions) > 0 {
 		out.Versions = slices.Insert(out.Versions, 0, roadmapVersion{Name: "main checkout", URL: roadmapURL(p, ""), On: v == p.Main})
 	}
-	out.Doc, out.ProjectURL = v.Doc("roadmap"), board.PageURL(p, v, "")
+	out.V, out.Doc, out.ProjectURL = v, v.Doc("roadmap"), board.PageURL(p, v, "")
+	path, query, _ := strings.Cut(out.ProjectURL, "?")
+	out.PhasesURL = path + "/phases"
+	if query != "" {
+		out.PhasesURL += "?" + query
+	}
+	out.Outline = outline(v, out.Doc)
+	return out
+}
+
+// outline is the roadmap's sections, and any phase under one of them.
+func outline(v *board.View, d *board.Doc) []outlined {
+	now, _ := v.Roadmap.Current()
+	phases := map[int]outlined{}
+	for i, ph := range v.Roadmap.Phases {
+		o := outlined{Total: len(ph.Steps), Now: i == now}
+		for _, s := range ph.Steps {
+			if !s.Open() {
+				o.Done++
+			}
+		}
+		phases[ph.Line] = o
+	}
+	var out []outlined
+	for _, h := range d.Headings {
+		o, phase := phases[h.Line]
+		if h.Anchor == "" || h.Level != 2 && !phase {
+			continue
+		}
+		o.Text, o.Anchor = h.Text, h.Anchor
+		out = append(out, o)
+	}
 	return out
 }

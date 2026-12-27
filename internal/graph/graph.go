@@ -27,7 +27,7 @@ const (
 	Criterion = "criterion" // a step names the criterion in its UAT column
 )
 
-// Graph is what a map shows: steps in their phases for one project, phases in their projects for the portfolio.
+// Graph is steps in their phases for one project, which a map shows, or phases in their projects for the Phases page.
 type Graph struct {
 	Boxes    []Box  `json:"boxes"`
 	Nodes    []Node `json:"nodes"`
@@ -35,7 +35,7 @@ type Graph struct {
 	Edges    []Edge `json:"edges"`
 }
 
-// Box groups nodes: a phase, another project's steps, or on the portfolio a project.
+// Box groups nodes: a phase, another project's steps, or on the Phases page a project.
 type Box struct {
 	ID      string `json:"id"`
 	Label   string `json:"label"`
@@ -44,10 +44,11 @@ type Box struct {
 	Done    int    `json:"done"`
 	Total   int    `json:"total"`
 	Current bool   `json:"current,omitempty"`
+	URL     string `json:"-"`               // the project's page
 	Other   bool   `json:"other,omitempty"` // another project's
 }
 
-// Node is a step, or on the portfolio a phase.
+// Node is a step, or on the Phases page a phase.
 type Node struct {
 	ID      string   `json:"id"`
 	Box     string   `json:"box"`
@@ -58,8 +59,10 @@ type Node struct {
 	Cycle   bool     `json:"cycle,omitempty"` // it waits on itself, through the steps it needs
 	Yours   bool     `json:"yours,omitempty"`
 	Finish  bool     `json:"finished,omitempty"`
-	Now     bool     `json:"-"`               // where the work is
-	Count   string   `json:"count,omitempty"` // a phase's steps done: "3 / 5"
+	Now     bool     `json:"-"` // where the work is
+	Count   string   `json:"-"` // a phase's steps done: "3 / 5"
+	Done    int      `json:"-"`
+	Total   int      `json:"-"`
 	URL     string   `json:"url"`
 	Doc     string   `json:"doc"`               // the roadmap it is in
 	Source  string   `json:"source,omitempty"`  // its line on GitHub
@@ -342,13 +345,13 @@ func Portfolio(b *board.Board) Graph {
 		}
 		v := steps[0].v
 		now, _ := v.Roadmap.Current()
-		box := Box{ID: "project:" + p.ID, Label: p.Name, Project: p.Name, Group: p.ID}
+		box := Box{ID: "project:" + p.ID, Label: p.Name, Project: p.Name, Group: p.ID, URL: board.PageURL(p, v, "")}
 		for i, ph := range v.Roadmap.Phases {
 			done, total := progress(ph)
 			box.Done += done
 			box.Total += total
 			n := Node{ID: boxID(p, i), Box: box.ID, Label: PhaseID(ph.ID), Title: ph.Title, Text: ph.Title, State: Todo, Finish: done == total,
-				Count: strconv.Itoa(done) + " / " + strconv.Itoa(total), URL: MapURL(p, v), Doc: board.PageURL(p, v, "roadmap"), Source: v.Link("roadmap", ph.Line)}
+				Done: done, Total: total, Count: strconv.Itoa(done) + " / " + strconv.Itoa(total), URL: MapURL(p, v), Doc: board.PageURL(p, v, "roadmap"), Source: v.Link("roadmap", ph.Line)}
 			if n.Finish {
 				n.State = Done
 			} else if i == now {

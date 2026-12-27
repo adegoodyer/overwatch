@@ -14,7 +14,6 @@ module.exports = {
     "/p/example/ledger/doc/adr-0002",
     "/roadmaps",
     "/roadmaps/example/ledger?v=feature-search",
-    "/phases/map",
     "/phases",
     "/p/example/ledger/phases",
     "/p/example/ledger/phases?v=feature-search",

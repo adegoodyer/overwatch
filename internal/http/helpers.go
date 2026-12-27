@@ -10,6 +10,7 @@ import (
 // helpers are the template functions the pages share.
 var helpers = template.FuncMap{
 	"pie": pie,
+	"bar": progressBar,
 	// esc escapes one path segment of a URL
 	"esc": url.PathEscape,
 	// qesc escapes a query value
@@ -47,6 +48,15 @@ var helpers = template.FuncMap{
 		}
 		return fmt.Sprintf("%d %s", n, many)
 	},
+}
+
+// progressBar is progress as a line that fills, beside a count that says the same.
+func progressBar(done, total int) template.HTML {
+	if total <= 0 {
+		return ""
+	}
+	return template.HTML(fmt.Sprintf(`<svg class="meter%s" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="4"/><rect class="fill" width="%d" height="4"/></svg>`, //nolint:gosec // numbers
+		map[bool]string{true: " full"}[done >= total], done*100/total))
 }
 
 // pie is progress as a small pie beside its count. Finished, it is a tick and quiet: there is nothing left to look at.

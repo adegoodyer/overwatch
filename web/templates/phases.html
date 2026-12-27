@@ -1,0 +1,23 @@
+{{define "content"}}
+<h1 class="page-title">Phases</h1>
+<p class="page-sub">Where every project is in its roadmap. The highlighted phase is the current one, which comes after the latest tick.</p>
+{{range .Data}}{{if .Rows}}<section class="panel proj" data-phases="{{.ID}}" aria-labelledby="{{.ID}}">
+  <div class="proj-side">
+    <h2 id="{{.ID}}"><a href="{{.URL}}">{{.Label}}</a></h2>
+    <p class="proj-done">{{bar .Done .Total}}<span class="count">{{.Done}} / {{.Total}}<span class="sr-only"> steps done</span></span></p>
+    <button type="button" class="seg small flip" role="switch" data-show aria-checked="false" aria-label="Show {{.Label}} as a map" title="Switch between the list and the map" hidden><span>List</span><span>Map</span></button>
+  </div>
+  <ul class="map-list">{{range .Rows}}<li class="{{if .Finish}}finished{{else if .Now}}now{{end}}">
+    {{if eq .State "set aside"}}{{template "state" (args "skipped" "set aside")}}{{else if .Finish}}{{template "state" (args "done" "done")}}{{else if .Now}}{{template "state" (args "now" "current")}}{{else}}{{template "state" (args "todo" "to do")}}{{end}}
+    <span class="item-id">{{.Label}}</span>
+    <div class="map-what"><a href="{{.URL}}">{{.Title}}</a>
+      {{if and .Needs (not .Finish)}}<span class="map-needs">needs {{range $i, $n := .Needs}}{{if $i}}, {{end}}{{$n}}{{end}}</span>{{end}}</div>
+    <div class="map-tags">{{if .Now}}<span class="pill acc">current</span>{{end}}{{if .Yours}}<span class="pill">yours</span>{{end}}{{if eq .State "blocked"}}<span class="pill warn">blocked</span>{{end}}{{if .Cycle}}<span class="pill warn">in a cycle</span>{{end}}{{if eq .State "set aside"}}<span class="count">set aside</span>{{end}}</div>
+    {{bar .Done .Total}}<span class="count">{{.Count}}<span class="sr-only"> steps done</span></span>
+  </li>{{end}}</ul>
+  <ol class="flow" hidden>{{range .Rows}}<li class="{{if .After}}after-{{.After}} {{end}}{{if .Finish}}finished{{else if .Now}}now{{else if eq .State "blocked"}}stuck{{end}}"><a href="{{.URL}}">
+    <span class="flow-top">{{if .Finish}}{{template "state" (args "done" "done")}}{{else if .Now}}{{template "state" (args "now" "current")}}{{else}}{{template "state" (args "todo" "to do")}}{{end}}<span class="item-id">{{.Label}}</span><span class="count">{{.Count}}</span></span>
+    <span class="flow-name">{{.Title}}</span>
+    {{if and (not .Finish) (or .Far .Yours (eq .State "blocked"))}}<span class="flow-note">{{if eq .State "blocked"}}<b class="text-warn">blocked</b> {{end}}{{if .Yours}}<b>yours</b> {{end}}{{if .Far}}needs {{range $i, $n := .Far}}{{if $i}}, {{end}}{{$n}}{{end}}{{end}}</span>{{end}}</a></li>{{end}}</ol>
+</section>{{end}}{{else}}<p class="panel mt-4 px-4 py-3 text-dim">There are no roadmap steps to list.</p>{{end}}
+{{end}}

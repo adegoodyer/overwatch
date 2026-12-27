@@ -32,7 +32,7 @@ It runs as a container on your own machine with your repos mounted read-only. It
 - [Licence](#licence)
 
 ## Status
-**Work in progress - v0.9 is out: the board, live, with your running Claude Code sessions, search, checks, what to do next, a map of what needs what and board sync to another app.** It reads your repos and their worktrees, shows every project, updates open pages as the files change, finds anything in them and points out docs that have drifted. Each release added one of the parts below:
+**Work in progress - v0.10 is out: the board, live, with your running Claude Code sessions, search, checks, what to do next, a map of what needs what and board sync to another app.** It reads your repos and their worktrees, shows every project, updates open pages as the files change, finds anything in them and points out docs that have drifted. Each release added one of the parts below:
 
 | Release | Adds |
 | ------- | ---- |
@@ -45,6 +45,7 @@ It runs as a container on your own machine with your repos mounted read-only. It
 | v0.7 (out) | the new name (it was called lookout), your next steps as the home page and a map that fills the window |
 | v0.8 (out) | phases as a list first with the map beside it, docs laid out as GitHub shows them and an icon |
 | v0.9 (out) | your running [Claude Code sessions](docs/sessions.md) as the home page, with their prompts answered there, `overwatch init`, more ways to lay out docs and a new look |
+| v0.10 (out) | clearer Phases, Steps and Roadmaps pages |
 
 ## What It Does
 | Feature | What you get |
@@ -112,7 +113,7 @@ examples/make-repo.sh /tmp/overwatch-example
 # the example repo mounted read-only at its own path, the config beside it; open http://127.0.0.1:8686
 docker run --rm -p 127.0.0.1:8686:8080 --user "$(id -u):$(id -g)" --read-only --cap-drop ALL \
   -v /tmp/overwatch-example:/tmp/overwatch-example:ro -e OVERWATCH_CONFIG=/tmp/overwatch-example/overwatch.yaml \
-  ghcr.io/adegoodyer/overwatch:0.9.2
+  ghcr.io/adegoodyer/overwatch:0.10.0
 
 cd -
 ```
@@ -122,7 +123,7 @@ Overwatch needs a config file, `overwatch.yaml`, that names your repos and says 
 
 ```bash
 repo=/home/you/src/shop
-docker run --rm -v "$repo:$repo:ro" --user "$(id -u):$(id -g)" ghcr.io/adegoodyer/overwatch:0.9.2 init "$repo" > overwatch.yaml
+docker run --rm -v "$repo:$repo:ro" --user "$(id -u):$(id -g)" ghcr.io/adegoodyer/overwatch:0.10.0 init "$repo" > overwatch.yaml
 ```
 
 For a repo with a `ROADMAP.md` and a folder of decision records, the file looks like this:

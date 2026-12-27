@@ -30,7 +30,7 @@
       <div class="grp" role="group" aria-labelledby="nav-plan"><span class="grp-h" id="nav-plan">Plan</span>
         <a href="/projects"{{if eq .Title "Projects"}} aria-current="page"{{end}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span>Projects</span></a>
         <a href="/roadmaps"{{if eq .Title "Roadmaps"}} aria-current="page"{{end}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/></svg><span>Roadmaps</span></a>
-        <a href="/phases"{{if or (eq .Title "Phases") (eq .Title "Phases map")}} aria-current="page"{{end}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6v5H4zM14 14h6v5h-6zM10 7.500h7V14"/></svg><span>Phases</span></a>
+        <a href="/phases"{{if eq .Title "Phases"}} aria-current="page"{{end}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6v5H4zM14 14h6v5h-6zM10 7.500h7V14"/></svg><span>Phases</span></a>
         <a href="/steps"{{if eq .Title "Your steps"}} aria-current="page"{{end}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.500l1.500 1.500L8 5M4 17.500l1.500 1.500L8 16M12 7h8M12 18h8"/></svg><span>Steps</span></a></div>
       <div class="grp" role="group" aria-labelledby="nav-look"><span class="grp-h" id="nav-look">Look back</span>
         <a href="/worktrees"{{if eq .Title "Worktrees"}} aria-current="page"{{end}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16M18 9a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM6 16c0-5 12-2 12-7"/></svg><span>Worktrees</span></a>
