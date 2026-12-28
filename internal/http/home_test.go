@@ -168,3 +168,18 @@ func TestNews(t *testing.T) {
 		t.Error("news marked as read is still there")
 	}
 }
+
+// The menu says how much waits, but not to someone who hasn't signed in.
+func TestMenuCounts(t *testing.T) {
+	_, root := pagesServer(t)
+	writeTo(t, filepath.Join(root, "apps/alerts/README.md"), "# alerts\n\nStatus: **building**\n")
+	writeTo(t, filepath.Join(root, "apps/alerts/docs/01-specification.md"), "# Spec\n\n## Open Questions\n- Who is paged?\n")
+	s, _ := pagesServerAt(t, root)
+	all, _ := s.waiting(s.opts.Boards.Current(), time.Now())
+	if p := s.page("Settings"); len(all) == 0 || p.Waits != len(all) {
+		t.Errorf("the menu says %d wait and the home page has %d", p.Waits, len(all))
+	}
+	if p := s.bare("Sign in"); p.Waits != 0 || p.Asks != 0 {
+		t.Errorf("the sign-in page says %d and %d wait", p.Waits, p.Asks)
+	}
+}

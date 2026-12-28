@@ -131,6 +131,27 @@ test("a refresh leaves the buttons of a card that stays where it was ready to cl
   await expect(form).toHaveCSS("opacity", "1");
 });
 
+test("a prompt that has just come can't be clicked at once, even when the page refreshes again", async ({ page }) => {
+  // every refresh brings a page that differs, so that none is left alone
+  let n = 0;
+  await page.route("**/*", async (r) => {
+    if (!r.request().headers()["hx-request"]) return r.fallback();
+    const got = await r.fetch();
+    await r.fulfill({ response: got, body: (await got.text()).replace("</h1>", ` ${++n}</h1>`) });
+  });
+  ask("a", "one", 2);
+  const form = cards(page).locator(".prompt form");
+  await form.waitFor();
+  const known = await page.evaluate(async () => {
+    const again = new Promise((r) => document.addEventListener("htmx:afterSwap", r, { once: true }));
+    document.getElementById("main").dispatchEvent(new CustomEvent("sse:board"));
+    await again;
+    return getComputedStyle(document.querySelector("#main .prompt form")).pointerEvents;
+  });
+  expect(known).toBe("none");
+  await expect(form).toHaveCSS("pointer-events", "auto");
+});
+
 test("opening a card leaves the lists below where they are", async ({ page }) => {
   put(`sessions/one.json`, { id: "one", name: "First chat", state: "waiting", for: "permission", since: iso(1), last: "", trail: [["busy", iso(30)]] });
   await expect(page.locator(".run").filter({ hasText: "First chat" })).toHaveClass(/is-waiting/);

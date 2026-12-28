@@ -94,6 +94,7 @@ document.addEventListener("click", (e) => {
   turned[0]?.querySelector<HTMLElement>("[data-show]")?.focus({ preventScroll: true }); // the button has gone
 });
 document.addEventListener("htmx:afterSwap", all); // a live update brings the lists back
+document.addEventListener("overwatch:page", all);
 all();
 
 // A project's phases open and close one by one. This does them all: it closes them while any is open.
@@ -111,4 +112,5 @@ document.addEventListener("click", (e) => {
 });
 document.addEventListener("toggle", sayAll, true); // toggle doesn't bubble
 document.addEventListener("htmx:afterSwap", sayAll);
+document.addEventListener("overwatch:page", sayAll);
 sayAll();

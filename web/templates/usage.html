@@ -12,10 +12,10 @@
 {{with .Failed}}<p class="mt-3">The collector ran {{when .At}} but couldn't read your allowance: {{.Why}}</p>{{end}}
 </section>
 {{else}}
-<div class="usage-h"><h1 class="page-title">{{.Headline}}</h1>
-{{with .Said}}<p class="mt-1 text-dim">{{range $i, $s := .}}{{if $i}} {{end}}{{$s}}{{end}}</p>{{end}}</div>
-<div class="usage-pick"><p class="text-dim">{{when .Week.Start}} to {{when .Week.Resets}}{{range .Weeks}} <a class="plain-link" href="{{.URL}}" data-swap>{{.Label}}</a>{{end}}</p>
+<div class="list-head"><h1 class="page-title">{{.Headline}}</h1>
 <nav class="seg" aria-label="Group by">{{range .By}}<a href="{{.URL}}" data-swap{{if .On}} aria-current="true"{{end}}>{{.Label}}</a>{{end}}</nav></div>
+{{with .Said}}<p class="usage-h mt-2 text-dim">{{range $i, $s := .}}{{if $i}} {{end}}{{$s}}{{end}}</p>{{end}}
+<div class="usage-pick"><p class="text-dim">{{when .Week.Start}} to {{when .Week.Resets}}{{range .Weeks}} <a class="plain-link" href="{{.URL}}" data-swap>{{.Label}}</a>{{end}}</p></div>
 {{with .Week.Early}}<p class="notes mt-4">The allowance was reset early{{range .}}, first seen {{when .}}{{end}}. What was used before still counts here, so the total can pass 100%.</p>{{end}}
 {{if and .Newest .Over}}<p class="notes mt-4">The week ended {{when .Week.Resets}}. The new one shows here after its first reading, when Claude next finishes a turn.</p>{{end}}
 {{with .Failed}}<p class="notes mt-4">Your allowance couldn't be read {{when .At}}, so the last reading is from {{when $.Data.Last.At}}. What was used since isn't in the shares yet. The collector says: {{.Why}}</p>{{end}}

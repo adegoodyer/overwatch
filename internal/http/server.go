@@ -259,6 +259,8 @@ func (s *Server) metrics() *prometheus.Registry {
 type page struct {
 	Title   string
 	Count   int // how many things wait for the reader, before the title
+	Waits   int // how many the home page lists, beside its name in the menu
+	Asks    int // how many sessions wait for an answer, beside Sessions
 	Footer  string
 	Version version.Info
 	Data    any
@@ -272,14 +274,28 @@ type page struct {
 }
 
 func (s *Server) page(title string) page {
+	p := s.bare(title)
+	b := s.opts.Boards.Current()
+	all, _ := s.waiting(b, time.Now())
+	p.Waits = len(all)
+	if p.Runs {
+		needs, _, _, _ := s.sorted(b)
+		p.Asks = len(needs)
+	}
+	return p
+}
+
+// bare is a page for someone who hasn't signed in: it says nothing about the projects.
+func (s *Server) bare(title string) page {
 	return page{Title: title, Footer: s.opts.Footer, Version: s.opts.Version, CSRF: s.csrf, Runs: s.opts.Sessions != nil, Usage: s.opts.Usage != nil, Auth: s.auth != nil}
 }
 
 // livePage is a page that keeps itself up to date. It must be made before the board is read: a change in between then
 // shows as one refresh too many, never one too few.
 func (s *Server) livePage(title string) page {
+	at := s.position()
 	p := s.page(title)
-	p.Live = s.position()
+	p.Live = at
 	p.Polls = s.opts.Boards.Notice() != ""
 	return p
 }

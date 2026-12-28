@@ -173,16 +173,14 @@ func (s *Server) sessions(w http.ResponseWriter, r *http.Request) {
 	s.render(w, "sessions", p)
 }
 
-// running puts the sessions in their groups and in order, the starred projects' first in each.
-func (s *Server) running(r *http.Request, b *board.Board) sessionsPage {
-	out := sessionsPage{Notice: s.opts.Boards.Notice(), Feed: s.feed(r, b, onOverview, nil), Scale: newScale(r)}
+// sorted puts the sessions in their groups and in order, the starred projects' first in each.
+func (s *Server) sorted(b *board.Board) (needs, read, working, quiet []work) {
 	asked := map[string][]question{}
 	if s.opts.Prompts != nil {
 		for _, q := range s.opts.Prompts.Current() {
 			asked[q.Session] = append(asked[q.Session], question{q, s.csrf, quick})
 		}
 	}
-	taken := map[*board.Project]bool{}
 	for _, one := range s.opts.Sessions.Current() {
 		k := place(b, one)
 		k.Prompts = asked[one.ID]
@@ -197,31 +195,41 @@ func (s *Server) running(r *http.Request, b *board.Board) sessionsPage {
 			k.CSRF = s.csrf
 		}
 		if one.State == sessions.Idle && one.Running == 0 && (one.Empty || time.Since(one.Since) > quietAfter) {
-			out.Quiet = append(out.Quiet, k)
+			quiet = append(quiet, k)
 			continue
-		}
-		if k.P != nil {
-			taken[k.P] = true
 		}
 		// one with tasks still going comes back by itself when they end
 		if one.State == sessions.Busy || one.State == sessions.Idle && one.Running > 0 {
-			out.Working = append(out.Working, k)
+			working = append(working, k)
 		} else if k.Blocked() {
-			out.Needs = append(out.Needs, k)
+			needs = append(needs, k)
 		} else {
-			out.Read = append(out.Read, k)
+			read = append(read, k)
 		}
 	}
 	longest := func(a, z work) int { return a.Since.Compare(z.Since) }
-	slices.SortStableFunc(out.Working, longest)
-	slices.SortStableFunc(out.Read, longest)
-	slices.SortStableFunc(out.Quiet, func(a, z work) int { return longest(z, a) })
-	slices.SortStableFunc(out.Needs, longest)
-	for _, list := range [][]work{out.Needs, out.Read, out.Working, out.Quiet} {
+	slices.SortStableFunc(working, longest)
+	slices.SortStableFunc(read, longest)
+	slices.SortStableFunc(quiet, func(a, z work) int { return longest(z, a) })
+	slices.SortStableFunc(needs, longest)
+	for _, list := range [][]work{needs, read, working, quiet} {
 		starredFirst(s, list, func(w work) bool { return s.starred(w.P) })
 	}
 	// waiting before idle, starred or not: it is stopped halfway
-	slices.SortStableFunc(out.Needs, func(a, z work) int { return strings.Compare(z.State, a.State) })
+	slices.SortStableFunc(needs, func(a, z work) int { return strings.Compare(z.State, a.State) })
+	return needs, read, working, quiet
+}
+
+// running is the Sessions page: the sessions in their groups, and the projects nobody is working on.
+func (s *Server) running(r *http.Request, b *board.Board) sessionsPage {
+	out := sessionsPage{Notice: s.opts.Boards.Notice(), Feed: s.feed(r, b, onOverview, nil), Scale: newScale(r)}
+	out.Needs, out.Read, out.Working, out.Quiet = s.sorted(b)
+	taken := map[*board.Project]bool{}
+	for _, w := range slices.Concat(out.Needs, out.Read, out.Working) {
+		if w.P != nil {
+			taken[w.P] = true
+		}
+	}
 	for _, pr := range b.Projects {
 		if v := pr.Default(); v != nil && !taken[pr] && v.Summary.Next != nil && v.Summary.Stage != "retired" {
 			out.Free = append(out.Free, free{P: pr, V: v, Step: v.Summary.Next, URL: board.PageURL(pr, v, "") + "#" + v.Summary.Next.Anchor})

@@ -100,16 +100,20 @@ test("the two lists below the timeline are equally wide and start level", async 
   expect(new Set([await left("h1"), await left(".axis > span"), await left(".run-what"), await left(".home h2")]).size).toBe(1);
 });
 
-test("Live is at the top right of every page that updates, and left of the hours on Sessions, clear of both", async ({ page }) => {
+test("Live is at the top right of every page that updates, and right of a page's own toggle, clear of both", async ({ page }) => {
   for (const width of [1440, 820, 360]) {
     await page.setViewportSize({ width, height: 800 });
     for (const path of ["/", "/sessions", "/projects", "/roadmaps", "/phases", "/steps", "/p/example/ledger/phases/map", "/p/example/ledger", "/p/example/ledger/releases", "/p/example/ledger/facts", "/worktrees", "/activity", "/usage"]) {
       await page.goto(path);
       const live = await page.locator("#live").boundingBox();
-      const hours = path === "/sessions" ? await page.locator(".home-h .seg").boundingBox() : { x: width, y: live.y, height: live.height };
-      expect(hours.x - live.x - live.width, `${path} at ${width}`).toBeGreaterThanOrEqual(0);
-      expect(hours.x - live.x - live.width, `${path} at ${width}`).toBeLessThan(50);
-      expect(Math.abs(hours.y + hours.height / 2 - live.y - live.height / 2), `${path} at ${width}: level`).toBeLessThanOrEqual(1);
+      expect(width - live.x - live.width, `${path} at ${width}`).toBeGreaterThanOrEqual(0);
+      expect(width - live.x - live.width, `${path} at ${width}`).toBeLessThan(50);
+      if (width > 1000 && ["/sessions", "/worktrees", "/usage"].includes(path)) {
+        const own = await page.locator(".list-head > .seg").boundingBox();
+        expect(live.x - own.x - own.width, `${path}: beside Live`).toBeGreaterThanOrEqual(4);
+        expect(live.x - own.x - own.width, `${path}: beside Live`).toBeLessThan(24);
+        expect(Math.abs(own.y + own.height / 2 - live.y - live.height / 2), `${path}: level`).toBeLessThanOrEqual(1);
+      }
       expect(live.y).toBeLessThan(width > 900 ? 40 : 180);
       expect(await page.locator("#live").evaluate((e) => getComputedStyle(e).borderTopWidth), `${path}: in a box`).toBe("1px");
       const over = await page.evaluate((b) => [...document.querySelectorAll("#main :is(a, button, summary, h1, input)")].filter((e) => {
@@ -120,5 +124,30 @@ test("Live is at the top right of every page that updates, and left of the hours
       }).map((e) => e.outerHTML.slice(0, 80)), live);
       expect(over, `${path} at ${width}`).toEqual([]);
     }
+  }
+});
+
+test("the menu says how much waits on Home and Sessions, on every page", async ({ page }) => {
+  await page.goto("/");
+  const waits = await page.locator("#h-wait .count").textContent();
+  await page.goto("/sessions");
+  const asks = await page.locator(".run", { hasText: /waiting for permission|asked you something/ }).count();
+  expect(asks).toBeGreaterThan(0);
+  for (const path of ["/", "/projects", "/usage", "/settings"]) {
+    await page.goto(path);
+    await expect(page.getByRole("link", { name: `Home ${waits} waiting for you` }), path).toBeVisible();
+    await expect(page.getByRole("link", { name: `Sessions ${asks} waiting for an answer` }), path).toBeVisible();
+  }
+});
+
+test("on a phone the menu is one row, open at the page being read", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  for (const path of ["/", "/phases", "/usage"]) {
+    await page.goto(path);
+    expect(new Set(await page.locator(".site-nav a").evaluateAll((all) => all.map((a) => a.getBoundingClientRect().top))).size, path).toBe(1);
+    const here = await page.locator(".site-nav [aria-current]").boundingBox();
+    expect(here.x, path).toBeGreaterThanOrEqual(0);
+    expect(here.x + here.width, path).toBeLessThanOrEqual(360);
+    expect((await page.locator(".rail").boundingBox()).height, path).toBeLessThan(110);
   }
 });

@@ -2,6 +2,7 @@
 // what the page shows without loading another: its address is the same page with other choices, so Back and a copied
 // address work as if it had. Without this script it is a plain link.
 
+import { samePath } from "./pages";
 import htmx from "./vendor/htmx.js";
 
 const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -60,7 +61,7 @@ function swap(): void {
   htmx.trigger("#main", "sse:board");
 }
 window.addEventListener("popstate", () => {
-  if (document.querySelector("#main a[data-swap]")) swap();
+  if (samePath() && document.querySelector("#main a[data-swap]")) swap();
 });
 document.addEventListener("htmx:beforeSwap", note);
 document.addEventListener("htmx:afterSwap", () => {
@@ -70,6 +71,6 @@ document.addEventListener("htmx:afterSwap", () => {
 // what can't be fetched is left to the browser, which says why
 for (const failed of ["htmx:sendError", "htmx:responseError"]) {
   document.addEventListener(failed, () => {
-    if (waiting) location.assign(waiting);
+    if (waiting && waiting === location.href) location.assign(waiting);
   });
 }
