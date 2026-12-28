@@ -21,6 +21,9 @@ answer_prompts is on, it also puts VS Code's permission
 prompts and Claude's questions on Overwatch's home page and waits for the answer given there. The
 prompt in VS Code stays open and the first answer counts. This is the only time
 it prints anything. It always exits 0.
+
+When a turn ends it also starts the collector of usage, claude-usage.py beside it,
+if you made the folder that writes to.
 """
 import glob
 import hashlib
@@ -29,6 +32,7 @@ import os
 import re
 import secrets
 import signal
+import subprocess
 import sys
 import tempfile
 import time
@@ -49,6 +53,8 @@ ASKS = {"AskUserQuestion": "an answer", "ExitPlanMode": "a decision on its plan"
 NOTICES = {"permission_prompt": "permission", "elicitation_dialog": "an answer", "elicitation_url_dialog": "an answer"}
 STATES = {"busy", "idle", "waiting"}
 TRAIL_HOURS, TRAIL_MOST = 13, 300  # a little more than the longest timeline Overwatch draws
+USAGE = os.path.expanduser(os.environ.get("OVERWATCH_USAGE_DIR") or "~/.local/state/overwatch/usage").rstrip("/")
+COLLECT_EVERY = 15 * 60
 SAFE_ID = re.compile(r"^[\w-]{1,100}$")
 
 
@@ -463,8 +469,33 @@ def permission(sid, event, native, rec):
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "PermissionRequest", "decision": decision}}))
 
 
+def collect():
+    """Start the collector of usage beside this file when its folder exists and the last run was a while ago."""
+    here = os.path.realpath(__file__)
+    script = os.path.join(os.path.dirname(here), os.path.basename(here).replace("sessions", "usage"))
+    if script == here or not os.path.isdir(USAGE) or not os.path.exists(script):
+        return
+    started = os.path.join(USAGE + "-collector", "started")
+    try:
+        if time.time() - os.path.getmtime(started) < COLLECT_EVERY:
+            return
+    except OSError:
+        os.makedirs(os.path.dirname(started), mode=0o700, exist_ok=True)
+    with open(started, "w", encoding="ascii"):
+        pass
+    subprocess.Popen([sys.executable, script], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                     start_new_session=True)  # it outlives the hook, which Claude Code waits for
+
+
 def main():
+    if os.environ.get("OVERWATCH_USAGE_RUN"):
+        return  # the collector asking Claude Code for the allowance, not a session of yours
     event = json.load(sys.stdin)
+    if event.get("hook_event_name") == "Stop":
+        try:
+            collect()
+        except OSError:
+            pass  # what follows matters more
     sid = str(event.get("session_id", ""))
     if not SAFE_ID.match(sid):
         return

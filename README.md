@@ -318,6 +318,7 @@ Overwatch shows what is in the files, so Claude has to update them as it works. 
 ## More Documentation
 - [How Overwatch Reads Your Docs](docs/doc-layout.md): the files, tables and words it understands, with examples
 - [Showing Your Claude Code Sessions](docs/sessions.md): the plugin, what it records and answering prompts
+- [Collecting Your Claude Usage](docs/usage.md): recording what your weekly allowance was used for
 - [Checks](docs/checks.md): what each warning means and how to change them
 - [Board Sync](docs/board-sync.md): sending a project's steps to another app
 - [Changelog](CHANGELOG.md): what each release added

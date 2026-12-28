@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- the plugin can collect how much of your weekly Claude allowance is used, and by which session, folder and model. It is off until you make a folder for it ([Collecting Your Claude Usage](docs/usage.md)). A page that shows it is planned; until then Overwatch doesn't read the folder
+
 ## [0.12.2] - 2026-12-27
 
 ### Changed
