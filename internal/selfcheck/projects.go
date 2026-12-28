@@ -76,7 +76,7 @@ func elsewhere(r *Report, p *repos.Project, sv *repos.Version, v *board.View) {
 	}
 	found := setup.Find(filepath.Join(sv.Checkout.Path, filepath.FromSlash(sv.Dir)))
 	for _, k := range []struct{ kind, key, what, want string }{
-		{"spec", "spec", "specification", p.Layout.Spec}, {"uat", "uat", "acceptance tests", p.Layout.UAT},
+		{"data-model", "data_model", "data model", p.Layout.DataModel}, {"spec", "spec", "specification", p.Layout.Spec}, {"uat", "uat", "acceptance tests", p.Layout.UAT},
 		{"roadmap", "roadmap", "roadmap", p.Layout.Roadmap}, {"adr", "adrs", "decision records", p.Layout.ADRs},
 	} {
 		if at := found[k.key]; at != "" && !has[k.kind] && at != k.want {

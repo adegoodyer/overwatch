@@ -126,11 +126,11 @@ func TestOtherColumnsAndWords(t *testing.T) {
 }
 
 func TestAFolderForEachFeature(t *testing.T) {
-	dir := repo(t, "portal", "git@example.com:x/y.git", "README.md", "specs/001-login/spec.md", "specs/001-login/plan.md")
+	dir := repo(t, "portal", "git@example.com:x/y.git", "README.md", "specs/001-login/spec.md", "specs/001-login/plan.md", "specs/001-login/data-model.md")
 	write(t, dir, "specs/001-login/tasks.md", "# Tasks\n\n## Phase 1: Setup\n- [x] T001 Create the project\n- [ ] T002 Lint\n")
 	c, text, _ := load(t, dir)
 	r := c.Repos[0]
-	if r.Projects != "specs/*" || r.Docs.Roadmap != "tasks.md" || r.Docs.Spec != "spec.md" {
+	if r.Projects != "specs/*" || r.Docs.Roadmap != "tasks.md" || r.Docs.Spec != "spec.md" || r.Docs.DataModel != "data-model.md" {
 		t.Errorf("%s", text)
 	}
 }

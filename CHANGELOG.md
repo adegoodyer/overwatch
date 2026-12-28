@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- a project's data model has a page beside its specification, is searched and is in Activity when it changes. Overwatch looks for `docs/00-data-model.md`, or the file named with `data_model` under `docs`. A project without one gets no warning, and `overwatch init` finds a `data-model.md` or `domain-model.md`
+
 ## [0.12.2] - 2026-12-27
 
 ### Changed

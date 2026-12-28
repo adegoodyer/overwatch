@@ -102,6 +102,7 @@ type rawRepo struct {
 
 type rawDocs struct {
 	Readme    string `yaml:"readme"`
+	DataModel string `yaml:"data_model"`
 	Spec      string `yaml:"spec"`
 	UAT       string `yaml:"uat"`
 	Roadmap   string `yaml:"roadmap"`

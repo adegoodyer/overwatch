@@ -23,6 +23,7 @@ module.exports = {
     "/p/example/ledger/phases/map?v=feature-search",
     "/p/example/beacon",
     "/p/example/rollouts",
+    "/p/example/rollouts/doc/data-model",
     "/p/example/ledger/doc/roadmap?diff=1&v=feature-search",
     "/worktrees",
     "/worktrees?sort=latest",

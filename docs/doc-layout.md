@@ -22,6 +22,7 @@ A project is a directory, such as `apps/ledger`. The table shows the files Overw
 | File | What it is | What Overwatch takes from it |
 | ---- | ---------- | -------------------------- |
 | `README.md` | the introduction to the project | its status, and the facts in a table with the columns `Fact` and `Value` |
+| `docs/00-data-model.md` | what is stored, what each thing means and the rules that always hold | nothing but the text, which has a page of its own and is searched. It is optional, so no check asks for it |
 | `docs/01-specification.md` | what is being built and why | the decisions and the open questions |
 | `docs/02-user-acceptance-tests.md` | how you'll know each part works | the acceptance criteria and which are met |
 | `docs/03-roadmap.md` | the order of the work | the phases, their steps and which are done |

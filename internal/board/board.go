@@ -606,6 +606,8 @@ func title(d repos.Doc, src []byte) string {
 	switch d.Kind {
 	case "readme":
 		return "README"
+	case "data-model":
+		return "Data model"
 	case "spec":
 		return "Specification"
 	case "uat":

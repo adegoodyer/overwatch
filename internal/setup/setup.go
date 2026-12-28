@@ -34,6 +34,7 @@ var kinds = []struct {
 	{"uat", regexp.MustCompile(`^(?:\d+[-_ ]*)?(?:(?:user[-_ ]*)?acceptance(?:[-_ ]*(?:tests?|criteria))?|uat|test[-_ ]*plan)\.md$`)},
 	{"roadmap", regexp.MustCompile(`^(?:\d+[-_ ]*)?(?:(?:project|product)[-_ ]*)?(?:roadmap|plan|milestones|todo|tasks|backlog)\.md$`)},
 	{"runbook", regexp.MustCompile(`^(?:\d+[-_ ]*)?(?:runbook|operations|operating)\.md$`)},
+	{"data_model", regexp.MustCompile(`^(?:\d+[-_ ]*)?(?:data|domain)[-_ ]*model\.md$`)},
 }
 
 // docDirs are the folders a project's docs are looked for in, the likeliest first.
@@ -348,7 +349,7 @@ func common(projects []string) map[string]string {
 
 func fallback(kind string) string {
 	d := repoconfig.DefaultDocs
-	return map[string]string{"spec": d.Spec, "uat": d.UAT, "roadmap": d.Roadmap, "adrs": d.ADRs, "runbook": d.Runbook}[kind]
+	return map[string]string{"data_model": d.DataModel, "spec": d.Spec, "uat": d.UAT, "roadmap": d.Roadmap, "adrs": d.ADRs, "runbook": d.Runbook}[kind]
 }
 
 func pick(docs map[string]string, kind string) string {

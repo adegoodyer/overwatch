@@ -91,6 +91,7 @@
       "additionalProperties": false,
       "properties": {
         "readme": { "type": "string", "minLength": 1, "description": "Default README.md." },
+        "data_model": { "type": "string", "minLength": 1, "description": "Default docs/00-data-model.md. Optional - no check asks for it." },
         "spec": { "type": "string", "minLength": 1, "description": "Default docs/01-specification.md." },
         "uat": { "type": "string", "minLength": 1, "description": "Default docs/02-user-acceptance-tests.md." },
         "roadmap": { "type": "string", "minLength": 1, "description": "Default docs/03-roadmap.md." },

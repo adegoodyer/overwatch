@@ -120,6 +120,10 @@ func TestEventsSayWhatChanged(t *testing.T) {
 	event(t, l, "adr-status", "feature-x", "decision 0001 accepted: Go left")
 	r.write(wt+"01-specification.md", strings.Replace(spec, "Which way? | |", "~~Which way?~~ | closed: left |", 1))
 	event(t, l, "question-closed", "feature-x", "question 1 closed: Which way?")
+	r.write(wt+"00-data-model.md", "# Data Model\n")
+	if e, _ := event(t, l, "doc-changed", "feature-x", "Data model added"); e.URL != "/p/example/ledger/doc/data-model?v=feature-x" {
+		t.Errorf("event: %+v", e)
+	}
 	r.write(wt+"03-roadmap.md", roadmap)
 	r.write(wt+"adr/0002-new.md", "# 0002 - New\n\n- Status: proposed\n")
 	event(t, l, "doc-changed", "feature-x", "0002 added")

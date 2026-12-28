@@ -211,7 +211,7 @@ vocabulary:                       # the words your tables use
   todo: Todo
 ```
 
-You don't have to rename your files or change how you write them. A setting you leave out keeps its default, which is `docs/01-specification.md`, `docs/02-user-acceptance-tests.md`, `docs/03-roadmap.md` and `docs/adr/` in each project. [How Overwatch Reads Your Docs](docs/doc-layout.md) covers every file and [using your own layout](docs/doc-layout.md#using-your-own-layout). [Checks](docs/checks.md#changing-the-checks) shows how to turn a check off.
+You don't have to rename your files or change how you write them. A setting you leave out keeps its default, which is `docs/00-data-model.md`, `docs/01-specification.md`, `docs/02-user-acceptance-tests.md`, `docs/03-roadmap.md` and `docs/adr/` in each project. [How Overwatch Reads Your Docs](docs/doc-layout.md) covers every file and [using your own layout](docs/doc-layout.md#using-your-own-layout). [Checks](docs/checks.md#changing-the-checks) shows how to turn a check off.
 
 ### Settings
 How Overwatch runs is set with environment variables, under `environment` in `compose.yaml`. Only the first is required. A bad value stops it from starting and the message names the variable.

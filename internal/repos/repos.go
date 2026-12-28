@@ -239,7 +239,7 @@ func (s *Snapshot) repo(r repoconfig.Repo) {
 			v := &Version{Checkout: c, Dir: f.dir, Docs: s.docs(r, c, f)}
 			v.Changelog, v.Elsewhere = s.changelog(r, c, f)
 			s.watch(filepath.Join(c.Path, filepath.FromSlash(f.dir)))
-			for _, l := range []string{f.layout.Readme, f.layout.Spec, f.layout.UAT, f.layout.Roadmap, f.layout.ADRs, f.layout.Changelog} {
+			for _, l := range []string{f.layout.Readme, f.layout.DataModel, f.layout.Spec, f.layout.UAT, f.layout.Roadmap, f.layout.ADRs, f.layout.Changelog} {
 				s.watch(filepath.Dir(filepath.Join(c.Path, filepath.FromSlash(path.Join(f.dir, l)))))
 			}
 			if c.Kind == Main {
@@ -411,6 +411,7 @@ func (s *Snapshot) docs(r repoconfig.Repo, c *Checkout, f projectDir) []Doc {
 		}
 	}
 	add("readme", f.layout.Readme)
+	add("data-model", f.layout.DataModel)
 	add("spec", f.layout.Spec)
 	add("uat", f.layout.UAT)
 	add("roadmap", f.layout.Roadmap)

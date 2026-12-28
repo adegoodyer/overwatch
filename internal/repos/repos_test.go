@@ -36,6 +36,7 @@ func fixture(t *testing.T) (root string) {
 	}
 	files := map[string]string{
 		"apps/ledger/README.md":                      "# ledger\n",
+		"apps/ledger/docs/00-data-model.md":          "# Data Model\n",
 		"apps/ledger/docs/01-specification.md":       "# Specification\n",
 		"apps/ledger/docs/03-roadmap.md":             "# Roadmap\n",
 		"apps/ledger/docs/adr/0001-server.md":        "# 0001 - Server\n",
@@ -117,7 +118,7 @@ func TestDiscover(t *testing.T) {
 	}
 
 	ledger := project(t, s, "example/ledger")
-	want := []string{"readme:apps/ledger/README.md", "spec:apps/ledger/docs/01-specification.md", "roadmap:apps/ledger/docs/03-roadmap.md",
+	want := []string{"readme:apps/ledger/README.md", "data-model:apps/ledger/docs/00-data-model.md", "spec:apps/ledger/docs/01-specification.md", "roadmap:apps/ledger/docs/03-roadmap.md",
 		"adr:apps/ledger/docs/adr/0001-server.md", "adr:apps/ledger/docs/adr/0002-no-database.md", "adr:apps/ledger/docs/adr/0004-session-token.md"}
 	if ledger.Draft() || !slices.Equal(rels(ledger.Main.Docs), want) {
 		t.Errorf("ledger docs: %v", rels(ledger.Main.Docs))
