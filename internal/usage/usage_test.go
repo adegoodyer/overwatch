@@ -244,6 +244,44 @@ func TestWeeksStartAtTheReset(t *testing.T) {
 	wants(t, "last week", sums(u.Weeks[1], byStep), map[string]float64{"since example/ledger": 81})
 }
 
+// An early reset fills the allowance again. The reset date may stay or move, and what was used before counts either way.
+func TestEarlyReset(t *testing.T) {
+	w := newWorld(t)
+	w.read(at(0, 10), 60.0, at(7, 0))
+	w.read(at(1, 2), 59.0, at(7, 0)) // rounded down, not a reset
+	w.read(at(1, 3), 5.0, at(7, 0))
+	w.read(at(2, 3), 25.0, at(7, 0))
+	w.use(at(0, 1), "a", "/src/example/apps/ledger", 1, nil)
+	w.use(at(1, 2), "a", "/src/example/apps/search", 1, nil)
+	w.use(at(2, 1), "a", "/src/example/apps/ledger", 1, nil)
+	u := w.work()
+	if len(u.Weeks) != 1 || u.Weeks[0].Used != 85 || u.Weeks[0].Left != 75 || len(u.Weeks[0].Early) != 1 || !u.Weeks[0].Early[0].Equal(at(1, 3)) {
+		t.Fatalf("the date stays: got %+v", u.Weeks)
+	}
+	wants(t, "the date stays", sums(u.Weeks[0], byStep), map[string]float64{"since example/ledger": 80, "since example/search": 5})
+
+	w = newWorld(t) // only one model's usage was given back
+	w.read(at(0, 10), 60.0, at(7, 0))
+	w.read(at(1, 3), 40.0, at(7, 0))
+	w.read(at(2, 3), 50.0, at(7, 0))
+	if u = w.work(); u.Weeks[0].Used != 70 || u.Weeks[0].Left != 50 {
+		t.Errorf("a reset in part: got %+v", u.Weeks[0])
+	}
+
+	w = newWorld(t)
+	w.read(at(0, 10), 60.0, at(7, 0))
+	w.read(at(1, 3), 5.0, at(8, 2))
+	w.read(at(2, 3), 25.0, at(8, 2))
+	w.use(at(0, 1), "a", "/src/example/apps/ledger", 1, nil)
+	w.use(at(2, 1), "a", "/src/example/apps/search", 1, nil)
+	for _, what := range []string{"the date moves", "after a restart"} {
+		u = w.work()
+		if len(u.Weeks) != 2 || u.Weeks[0].Used != 25 || u.Weeks[1].Used != 60 || !u.Weeks[1].Resets.Equal(u.Weeks[0].Start) {
+			t.Fatalf("%s: got %+v", what, u.Weeks)
+		}
+	}
+}
+
 // UAT 6.14: saved weeks outlive the collector's files.
 func TestSavedWeeksStay(t *testing.T) {
 	w := newWorld(t)

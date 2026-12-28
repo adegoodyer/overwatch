@@ -10,6 +10,7 @@ import "./palette";
 import "./phases";
 import "./filter";
 import "./stars";
+import "./toggles";
 
 type Settings = {
   theme?: "light" | "dark"; // absent = follow the system

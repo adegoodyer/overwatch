@@ -214,7 +214,7 @@ test("your steps are split into those you can start and those that wait, which s
   await page.goto("/yours"); // where it was up to v0.6
   await expect(page).toHaveURL(/\/steps$/);
   await expect(page.locator("h1")).toHaveText("Your steps");
-  await expect(page.locator(".site-nav a")).toHaveText(["Home", "Sessions", "Projects", "Roadmaps", "Phases", "Steps", "Worktrees", "Activity"]);
+  await expect(page.locator(".site-nav a")).toHaveText(["Home", "Sessions", "Projects", "Roadmaps", "Phases", "Steps", "Worktrees", "Activity", "Usage"]);
   await expect(page.getByRole("heading", { name: "Recent changes" })).toHaveCount(0);
   const part = (name) => page.locator("section").filter({ has: page.getByRole("heading", { name }) });
   await expect(part("Ready for you").locator("li")).toHaveCount(1);

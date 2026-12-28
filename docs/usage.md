@@ -1,7 +1,7 @@
-# Collecting Your Claude Usage
-This page is for anyone who uses [Claude Code](https://code.claude.com/docs) with a Claude subscription and wants a record of what their weekly allowance was used for. By the end, a small program on your machine will be writing that record to a folder of your own.
+# Showing What Your Claude Usage Bought
+This page is for anyone who uses [Claude Code](https://code.claude.com/docs) with a Claude subscription and wants to know what their weekly allowance was used for. By the end, a small program on your machine will be recording it in a folder of your own and Overwatch will have a **Usage** page that sets it beside the steps you finished.
 
-Overwatch doesn't show these figures yet. A Usage page is planned that sets them beside the steps you finished. It is worth starting the record before then, because Claude Code can say how much of the allowance is used now, but not how much was used last Tuesday.
+It is worth starting the record early, because Claude Code can say how much of the allowance is used now, but not how much was used last Tuesday.
 
 ## How It Works
 A Claude subscription has a **weekly allowance**. Claude Code shows how much of it you have used as a percentage when you type `/usage`.
@@ -49,6 +49,21 @@ You need the `overwatch-sessions` plugin from [Showing Your Claude Code Sessions
 
    The number after `"week"` should be the one `/usage` shows for the current week and `"failed"` should be `null`.
 
+4. Give Overwatch the folder. In a `compose.yaml` that runs its container, mount the folder read-only and name it in `OVERWATCH_USAGE_DIR`:
+
+   ```yaml
+   services:
+     overwatch:
+       environment:
+         OVERWATCH_USAGE_DIR: /run/usage
+       volumes:
+         - ~/.local/state/overwatch/usage:/run/usage:ro
+   ```
+
+   Set `OVERWATCH_STATE_DIR` as well ([Settings](../README.md#settings)). Overwatch saves each week there and keeps it for a year, while the collector's own files only go back 35 days.
+
+5. Start the container again and open **Usage** in the menu.
+
 To stop collecting, delete the folder.
 
 ### Without the Plugin
@@ -60,7 +75,26 @@ cp plugin/claude-usage.py ~/.claude/hooks/overwatch-usage.py
 
 Name private folders in front of the command of the `Stop` hook in `~/.claude/settings.json`: `OVERWATCH_USAGE_PRIVATE=~/work:~/clients ~/.claude/hooks/overwatch-sessions.py`.
 
+## Reading the Page
+A week on this page runs from one reset of the allowance to the next, not from Monday.
+
+**What each phase cost** shares the week's percentage out between the phases of your roadmaps. A phase is a group of steps in a project's roadmap. The shares are estimates, worked out like this:
+
+- **How large a share is:** each request is weighed by its tokens at the public price of its model. What the allowance fell by in a day is shared out between that day's requests by weight. The prices are only used to compare requests, so no money is shown.
+- **Which project it belongs to:** the one whose folder the session ran in or, when that folder holds several projects, the one whose files it last changed or read.
+- **Which phase it belongs to:** the phase of the next step you finished in that project. Until you finish one, the usage is under **Since the last step**. After 7 days without one it becomes **No step finished**. The figures of the last few days therefore move when you tick a step.
+
+Two rows are not projects. **Other** is usage in private folders or in no project Overwatch reads. **Elsewhere** is what the allowance fell by on days when nothing ran on this machine, such as when you used claude.ai.
+
+**When you use a limit reset**, a refill of your allowance that Anthropic sometimes gives out, the percentage drops but the week still ends on the same day. The line in the chart goes back up and the even pace starts again from there. What you used before the reset still counts in the breakdown, so a week's total can pass 100%. Up to 15 minutes of use around the reset can be missed, because Overwatch only sees the percentage when the collector runs.
+
+**What fits before the reset** takes what a project's finished steps used on average and multiplies it by the steps left in its next phase. A project is listed once it has 5 finished steps on record.
+
+**Heavy chats** are the five that used the most. Claude reads a chat's whole context again on every turn, so a long chat costs more for the same question. One that is still running with more than 200,000 tokens of context is marked **start a fresh chat**. This needs the [Sessions page](sessions.md), which knows what is running.
+
 ## When Something Is Wrong
+- **There is no Usage in the menu:** `OVERWATCH_USAGE_DIR` isn't set.
+- **The page says it can't read the folder:** the folder isn't mounted, or Overwatch runs as a user that may not read it.
 - **The folder stays empty:** the hook isn't running or is an older copy. Type `/hooks` in a session to see whether Claude Code has loaded it.
 - **`failed` says there was no weekly figure:** `/usage` isn't made for scripts, so an update of Claude Code can change what it says. The tokens are still counted. [Open an issue](https://github.com/adegoodyer/overwatch/issues) with your version of Claude Code.
 - **`failed` says `FileNotFoundError`:** the collector couldn't find the `claude` command. It looks on your `PATH` and in `~/.local/bin`.

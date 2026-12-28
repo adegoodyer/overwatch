@@ -10,7 +10,8 @@
 <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
 <link rel="manifest" href="/static/icons/manifest.json">
 <link rel="stylesheet" href="{{asset "app.css"}}">
-<script src="{{asset "app.js"}}" defer></script>
+{{range list "schibsted-grotesk-latin-400" "schibsted-grotesk-latin-500" "schibsted-grotesk-latin-600" "schibsted-grotesk-latin-700" "ibm-plex-mono-latin-400"}}<link rel="preload" href="/static/fonts/{{.}}-normal.woff2" as="font" type="font/woff2" crossorigin>
+{{end}}{{/* the first paint waits for the script, which sets the times and what the reader chose */}}<script src="{{asset "app.js"}}" defer blocking="render"></script>
 </head>
 <body{{if .Canvas}} class="canvas"{{end}}>
 <header class="rail">
@@ -33,7 +34,8 @@
         <a href="/steps"{{if eq .Title "Your steps"}} aria-current="page"{{end}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.500l1.500 1.500L8 5M4 17.500l1.500 1.500L8 16M12 7h8M12 18h8"/></svg><span>Steps</span></a></div>
       <div class="grp" role="group" aria-labelledby="nav-look"><span class="grp-h" id="nav-look">Look back</span>
         <a href="/worktrees"{{if eq .Title "Worktrees"}} aria-current="page"{{end}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16M18 9a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM6 16c0-5 12-2 12-7"/></svg><span>Worktrees</span></a>
-        <a href="/activity"{{if eq .Title "Activity"}} aria-current="page"{{end}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z"/></svg><span>Activity</span></a></div>
+        <a href="/activity"{{if eq .Title "Activity"}} aria-current="page"{{end}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z"/></svg><span>Activity</span></a>
+        {{if .Usage}}<a href="/usage"{{if eq .Title "Usage"}} aria-current="page"{{end}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M8 8l4 5 3-2 4 6"/></svg><span>Usage</span></a>{{end}}</div>
     </nav>
     <div class="site-tools">
       {{if ne .Title "Sign in"}}<a class="icon-btn search-btn" href="/search" data-action="search" aria-label="Search" aria-keyshortcuts="Control+K" title="Search (Ctrl+K)">
@@ -54,7 +56,7 @@
 </header>
 <div class="page-col"{{if .Live}} hx-ext="sse" sse-connect="/events?seen={{.Live}}"{{end}}>
 {{if .Live}}<p id="live-stopped" class="stopped" role="status" hidden>Live updates stopped - this page may be out of date. Trying to reconnect.</p>{{end}}
-{{if .Live}}<div class="live-at"><button class="icon-btn live-btn" id="live" type="button" popovertarget="live-info" data-live="wait" aria-label="Live updates: connecting"><span class="live-dot" aria-hidden="true"></span><span class="live-word" aria-hidden="true">Connecting</span></button>
+{{if .Live}}<div class="live-at"><button class="icon-btn live-btn" id="live" type="button" popovertarget="live-info" data-live="wait" aria-label="Live updates: connecting"><span class="live-dot" aria-hidden="true"></span><span class="live-word" aria-hidden="true">Live</span></button>
       <div class="live-info" id="live-info" popover role="dialog" aria-labelledby="live-h">
         <h2 id="live-h">Live updates</h2>
         <p class="mt-1" data-live-is="about">Connecting to Overwatch.</p>

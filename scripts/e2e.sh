@@ -20,7 +20,8 @@ export LIVE_DIR="$work/live" LIVE_BIN="$work/overwatch" LIVE_PORT=$((port + 1))
 examples/make-repo.sh "$work/sync" >/dev/null
 export SYNC_DIR="$work/sync" SYNC_PORT=$((port + 2))
 examples/make-sessions.sh "$work/example" "$work/sessions"
-OVERWATCH_SESSIONS_DIR="$work/sessions" OVERWATCH_CONFIG="$work/example/overwatch.yaml" OVERWATCH_LISTEN="127.0.0.1:$port" "$work/overwatch" serve >"$work/overwatch.log" 2>&1 &
+examples/make-usage.sh "$work/example" "$work/usage" "$work/state"
+OVERWATCH_USAGE_DIR="$work/usage" OVERWATCH_STATE_DIR="$work/state" OVERWATCH_SESSIONS_DIR="$work/sessions" OVERWATCH_CONFIG="$work/example/overwatch.yaml" OVERWATCH_LISTEN="127.0.0.1:$port" "$work/overwatch" serve >"$work/overwatch.log" 2>&1 &
 pid=$!
 for _ in $(seq 1 50); do curl -sf -o /dev/null "http://127.0.0.1:$port/readyz" && break; sleep 0.2; done
 curl -sf -o /dev/null "http://127.0.0.1:$port/readyz" || { echo "e2e: overwatch didn't start:"; cat "$work/overwatch.log"; exit 1; }

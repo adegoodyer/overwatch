@@ -117,12 +117,13 @@ class Stream extends EventTarget {
 (htmx as { createEventSource?: (url: string) => unknown }).createEventSource = (url) => new Stream(url);
 
 // The mark in the header says how the connection is, and its popup says more.
-let state: "wait" | "on" | "off" = "wait";
+let state: "wait" | "slow" | "on" | "off" = "wait"; // slow: still connecting after a second
 let since = Date.now(); // when it came to this state
 let last = 0; // when the last update came
 let count = 0;
 const words = {
-  wait: ["Connecting", "Connecting to Overwatch."],
+  wait: ["Live", "Connecting to Overwatch."],
+  slow: ["Connecting", "Connecting to Overwatch."],
   on: ["Live", "This page updates by itself when something changes."],
   off: ["Stopped", "The connection to Overwatch is lost, so this page may be out of date. It tries again every 2 seconds and catches up by itself."],
 } as const;
@@ -134,7 +135,7 @@ function connection(now: typeof state): void {
   const [word, about] = words[state];
   const clock = (at: number) => new Date(at).toLocaleTimeString("en-GB");
   mark.dataset.live = state;
-  mark.setAttribute("aria-label", "Live updates: " + word.toLowerCase());
+  mark.setAttribute("aria-label", "Live updates: " + (state === "wait" ? "connecting" : word.toLowerCase()));
   mark.querySelector(".live-word")!.textContent = word;
   const say = (part: string, text: string) => {
     const at = document.querySelector(`#live-info [data-live-is="${part}"]`);
@@ -147,10 +148,13 @@ function connection(now: typeof state): void {
   say("count", String(count));
 }
 
+// Connecting takes a few milliseconds, so it isn't worth a word on every page.
+window.setTimeout(() => state === "wait" && connection("slow"), 1000);
+
 // The banner waits a moment: leaving a page also breaks its connection, and a blip isn't worth a word.
 let warn = 0;
 document.addEventListener("htmx:sseError", () => {
-  if (state === "on") since = Date.now();
+  if (state !== "off") since = Date.now();
   connection("off");
   if (!warn) {
     warn = window.setTimeout(() => document.getElementById("live-stopped")?.removeAttribute("hidden"), 1000);
@@ -312,6 +316,10 @@ export function localTimes(): void {
     if (t.dataset.since !== undefined) {
       t.textContent = howLong(Date.now() - at.getTime());
       t.title = "since " + at.toLocaleString("en-GB");
+      return;
+    }
+    if (t.dataset.weekday !== undefined) {
+      t.textContent = at.toLocaleDateString("en-GB", { weekday: "short" });
       return;
     }
     const clock = at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });

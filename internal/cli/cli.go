@@ -350,6 +350,9 @@ func serve(ctx context.Context, cfg config.Config, rc *repoconfig.Config, v vers
 			}
 		}
 	}
+	if used != nil {
+		opts.Usage = used
+	}
 	var asking *prompts.Reader
 	if cfg.PromptsDir != "" {
 		if err := statefile.Check(filepath.Join(cfg.PromptsDir, "answers")); err != nil {

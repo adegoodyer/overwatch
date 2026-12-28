@@ -1,0 +1,62 @@
+{{define "used-bar"}}<svg class="used-bar" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect width="{{.}}" height="8"/></svg>{{end}}
+{{define "content"}}{{with .Data}}
+{{if .Setup}}<h1 class="page-title">Usage</h1>
+<section class="panel mt-4 max-w-prose px-4 py-3.5">
+{{if .Missing}}<p>Overwatch can't read the folder that <code>OVERWATCH_USAGE_DIR</code> names. Check that it exists and that the container has it.</p>
+{{else}}<p>This page shows what your weekly Claude allowance was used for, beside the steps you finished with it. There are no figures yet.</p>
+<ol class="usage-setup">
+  <li>Install the plugin that <a class="plain-link" href="https://github.com/adegoodyer/overwatch/blob/master/docs/usage.md">collects your usage</a>, then make its folder: <code>mkdir -p -m 700 ~/.local/state/overwatch/usage</code></li>
+  <li>Give Overwatch that folder, read-only, and name it in <code>OVERWATCH_USAGE_DIR</code>.</li>
+  <li>Send a message in any Claude Code session. The first figures appear about half a minute after Claude has answered.</li>
+</ol>{{end}}
+{{with .Failed}}<p class="mt-3">The collector ran {{when .At}} but couldn't read your allowance: {{.Why}}</p>{{end}}
+</section>
+{{else}}
+<div class="usage-h"><h1 class="page-title">{{.Headline}}</h1>
+{{with .Said}}<p class="mt-1 text-dim">{{range $i, $s := .}}{{if $i}} {{end}}{{$s}}{{end}}</p>{{end}}</div>
+<div class="usage-pick"><p class="text-dim">{{when .Week.Start}} to {{when .Week.Resets}}{{range .Weeks}} <a class="plain-link" href="{{.URL}}" data-swap>{{.Label}}</a>{{end}}</p>
+<nav class="seg" aria-label="Group by">{{range .By}}<a href="{{.URL}}" data-swap{{if .On}} aria-current="true"{{end}}>{{.Label}}</a>{{end}}</nav></div>
+{{with .Week.Early}}<p class="notes mt-4">The allowance was reset early{{range .}}, first seen {{when .}}{{end}}. What was used before still counts here, so the total can pass 100%.</p>{{end}}
+{{if and .Newest .Over}}<p class="notes mt-4">The week ended {{when .Week.Resets}}. The new one shows here after its first reading, when Claude next finishes a turn.</p>{{end}}
+{{with .Failed}}<p class="notes mt-4">Your allowance couldn't be read {{when .At}}, so the last reading is from {{when $.Data.Last.At}}. What was used since isn't in the shares yet. The collector says: {{.Why}}</p>{{end}}
+<div class="usage">
+<div class="usage-main">
+<section class="panel" aria-labelledby="cost-h"><div class="panel-h"><h2 id="cost-h">What each {{lower .Group}} cost</h2><span class="text-dim">estimated share of the week</span></div>
+<table class="board used">
+  <thead><tr><th scope="col">{{.Group}}</th><th scope="col" class="used-col"><span class="sr-only">Bar</span></th><th scope="col">Used</th>{{if ne .Group "Model"}}<th scope="col">Steps</th><th scope="col">Per step</th>{{end}}{{if .Compared}}<th scope="col">On the week before</th>{{end}}</tr></thead>
+  <tbody>{{$model := eq .Group "Model"}}{{range .Rows}}<tr data-move="{{.Key}}">
+    <th scope="row">{{if .URL}}<a href="{{.URL}}">{{.Name}}</a>{{else}}<b>{{.Name}}</b>{{end}}{{with .Under}}<small>{{.}}</small>{{end}}</th>
+    <td class="used-col">{{template "used-bar" .Width}}</td><td>{{share .Share}}</td>{{if not $model}}<td data-label="Steps">{{if .Steps}}{{.Steps}}{{else}}-{{end}}</td><td data-label="Per step">{{.PerStep}}</td>{{end}}{{if $.Data.Compared}}<td data-label="On the week before">{{.Change}}</td>{{end}}</tr>
+  {{end}}{{with .Rest}}<tr data-move="rest"><th scope="row"><a href="{{$.Data.AllURL}}" data-swap>{{plural $.Data.RestN "smaller row" "smaller rows"}}</a><small>show them all</small></th><td class="used-col"></td><td>{{share .Share}}</td>{{if not $model}}<td data-label="Steps">{{if .Steps}}{{.Steps}}{{else}}-{{end}}</td><td data-label="Per step">-</td>{{end}}{{if $.Data.Compared}}<td data-label="On the week before">-</td>{{end}}</tr>{{end}}</tbody>
+  <tfoot><tr><th scope="row">All</th><td class="used-col"></td><td>{{share .Week.Used}}</td>{{if not $model}}<td data-label="Steps">{{len .Week.Steps}}</td><td data-label="Per step"></td>{{end}}{{if .Compared}}<td data-label="On the week before"></td>{{end}}</tr></tfoot>
+</table></section>
+{{if .Chats}}<section class="panel" aria-labelledby="chats-h" data-move="chats"><div class="panel-h"><h2 id="chats-h">Heavy chats</h2><span class="text-dim">the longer a chat, the more each turn uses</span></div>
+<table class="board used">
+  <thead><tr><th scope="col">Chat</th><th scope="col">Context</th><th scope="col">Used</th></tr></thead>
+  <tbody>{{range .Chats}}<tr><th scope="row"><b>{{if .Private}}Private chat{{else}}{{with .Name}}{{.}}{{else}}Untitled chat{{end}}{{end}}</b>{{if .Fresh}} <span class="pill info">start a fresh chat</span>{{end}}{{with .P}}<small>{{.Name}}</small>{{end}}</th>
+    <td data-label="Context">{{if .Context}}{{tokens .Context}}{{else}}-{{end}}</td><td>{{share .Share}}</td></tr>{{end}}</tbody>
+</table></section>{{end}}
+</div>
+<div class="usage-side">
+<section class="panel" aria-labelledby="left-h"><div class="panel-h"><h2 id="left-h">{{percent .Left}} {{if .Over}}was left{{else}}left{{end}}</h2><span class="text-dim">{{if .Over}}reset{{else}}resets{{end}} {{when .Week.Resets}}</span></div>
+<div class="burn">
+{{with .Burn}}<div class="burn-plot"><svg viewBox="0 0 330 150" role="img" aria-label="The allowance left through the week, from 100% at the start to {{percent $.Data.Left}}. {{$.Data.Pace}}">
+  <path class="grid" d="M42 10H322M42 77H322M42 144H322"/><text x="36" y="14" text-anchor="end">100%</text><text x="36" y="81" text-anchor="end">50%</text><text x="36" y="148" text-anchor="end">0%</text>
+  <path class="area" d="{{.Area}}"/><path class="even" d="{{.Even}}"/><path class="line" d="{{.Line}}"/>{{with .Ahead}}<path class="ahead" d="{{.}}"/>{{end}}
+  <circle class="now" cx="{{.X}}" cy="{{.Y}}" r="4"/>{{range .Dots}}<circle class="stop" cx="{{.X}}" cy="{{.Y}}" r="9"><title>{{percent .Left}} left, {{.At.UTC.Format "Mon 2 Jan 15:04"}} UTC</title></circle>{{end}}
+</svg>
+<div class="burn-days" aria-hidden="true">{{range .Days}}<span>{{weekday .At}}</span>{{end}}</div></div>{{end}}
+<p>{{.Pace}}</p>
+<p class="text-dim">Dashed is an even pace{{if .Burn.Ahead}} and dotted is where this rate leads{{end}}. {{if .Newest}}Last read {{since .Last.At}} ago.{{end}}</p>
+</div></section>
+<section class="panel" aria-labelledby="what-h"><div class="panel-h"><h2 id="what-h">What used it</h2></div>
+{{range .Splits}}<div class="split"><h3>{{.Title}}</h3><ul>{{range .Rows}}<li><span>{{.Name}}</span>{{template "used-bar" .Width}}<span>{{share .Share}}</span></li>{{end}}</ul></div>{{end}}</section>
+{{if and .Newest (not .Over)}}<section class="panel" aria-labelledby="fits-h"><div class="panel-h"><h2 id="fits-h">What fits before the reset</h2></div>
+{{if .Fits}}<table class="board used">
+  <thead><tr><th scope="col">Next phase</th><th scope="col">Likely</th><th scope="col">Fits</th></tr></thead>
+  <tbody>{{range .Fits}}<tr><th scope="row"><a href="{{.URL}}">{{.Phase}}</a><small>{{.P.Name}}, {{plural .Steps "step" "steps"}} left</small></th><td data-label="Likely">{{share .Likely}}</td><td data-label="Fits">{{if .Fits}}<span class="fits">yes</span>{{else}}after{{end}}</td></tr>{{end}}</tbody>
+</table>{{else}}<p class="px-4 py-3 text-dim">Nothing to go on yet. A project is listed once 5 of its steps have been finished while its usage was recorded.</p>{{end}}</section>{{end}}
+</div>
+</div>
+<p class="usage-note text-dim">The shares are estimates: each request is weighed by its tokens, and counts towards the next step finished in its project. The allowance is your whole account's, while the breakdown covers this machine only.</p>
+{{end}}{{end}}{{end}}

@@ -4,7 +4,12 @@
 
 ### Added
 
-- the plugin can collect how much of your weekly Claude allowance is used, and by which session, folder and model. It is off until you make a folder for it ([Collecting Your Claude Usage](docs/usage.md)). A page that shows it is planned; until then Overwatch doesn't read the folder
+- a **Usage** page that shows what your weekly Claude allowance was used for: how much each phase, project or model took beside the steps you finished with it, how fast the allowance is going, which chats are the heaviest and which phases are likely to fit before the reset. The plugin collects the figures once you make a folder for them ([Showing What Your Claude Usage Bought](docs/usage.md))
+
+### Changed
+
+- the highlight of a toggle slides to what you choose. The order of Worktrees changes in place instead of loading the page again
+- moving between pages is steadier. The fonts, the times and your choice of list or map are there from the first moment, where they used to arrive just after it and push the page about. The Live button no longer changes size on every page: it says Connecting only when that takes more than a second
 
 ## [0.12.2] - 2026-12-27
 

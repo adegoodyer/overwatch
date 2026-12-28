@@ -32,7 +32,11 @@ var helpers = template.FuncMap{
 		u := t.UTC()
 		return template.HTML(`<time data-since datetime="` + u.Format(time.RFC3339) + `">since ` + u.Format("2 Jan 15:04") + ` UTC</time>`) //nolint:gosec // only digits and month names
 	},
-	"add": func(a, b int) int { return a + b },
+	"percent": percent,
+	"share":   shareOf,
+	"tokens":  tokens,
+	"weekday": weekday,
+	"add":     func(a, b int) int { return a + b },
 	// phaseid is a phase's id as the doc wrote it (0, 1a, D, X) - "" for one overwatch made from a heading, which the
 	// title already says
 	"args": func(v ...string) []string { return v },

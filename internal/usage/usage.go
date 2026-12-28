@@ -21,6 +21,9 @@ const (
 	keepWeeks = 53
 	// keepChats is how many of a week's chats are kept, the heaviest first.
 	keepChats = 20
+	// full is how far the percentage must fall, in points, to be a reset: a reading can also be a little lower than the
+	// one before without one.
+	full = 3
 )
 
 // What became of the usage in a Part.
@@ -75,7 +78,9 @@ type Chat struct {
 // Week is from one reset to the next. The shares of Parts add up to Used.
 type Week struct {
 	Start, Resets time.Time
-	Used          float64 // percent
+	Used          float64     // percent of one week's allowance; more than 100 is possible after an early reset
+	Left          float64     // percent, at the last reading
+	Early         []time.Time // when an early reset was first seen
 	Readings      []Reading
 	Parts         []Part
 	Steps         []Step // finished in this week
@@ -117,24 +122,44 @@ func weeks(readings []rawReading) []Week {
 		}
 		out[last].Readings = append(out[last].Readings, Reading{At: r.At, Used: *r.Week})
 	}
-	for i := 1; i < len(out); i++ { // a reset that came early ends the week before
-		if out[i-1].Resets.After(out[i].Start) {
-			out[i-1].Resets = out[i].Start
+	for i := 1; i < len(out); i++ { // a reset that came early and moved the date ends the week before
+		before, w := &out[i-1], &out[i]
+		if last := before.Readings[len(before.Readings)-1].At; last.After(w.Start) {
+			w.Start = w.Readings[0].At.Truncate(time.Hour)
+		}
+		if before.Resets.After(w.Start) {
+			before.Resets = w.Start
 		}
 	}
 	return out
 }
 
+// AfterReset is what an early reset left used, going by the first reading after it. Most empty it, so a low reading is
+// what was used since. A higher one is taken for a reset of one model's usage, which leaves the rest as it was.
+func AfterReset(reading float64) float64 {
+	if reading <= 20 {
+		return 0
+	}
+	return reading
+}
+
 // work fills in a week: what the allowance fell by each day is shared out between that day's rows by weight. A day starts
 // at the hour of the reset. Rows of a day without a reading join the next day that has one.
 func (w *Week) work(rows []row, steps map[string][]Step, chats map[string]rawChat, now time.Time) {
-	readings := map[int]float64{} // the highest reading of each day
-	lastDay := -1
+	readings := map[int]float64{} // what had been used in all by the end of each day
+	lastDay, top, sum := -1, 0.0, 0.0
 	for _, r := range w.Readings {
-		d := int(r.At.Sub(w.Start) / day)
-		readings[d] = max(readings[d], r.Used)
+		if r.Used < top-full {
+			w.Early = append(w.Early, r.At)
+			top = AfterReset(r.Used)
+		}
+		sum += max(0, r.Used-top)
+		top = max(top, r.Used)
+		d := max(0, int(r.At.Sub(w.Start)/day))
+		readings[d] = sum
 		lastDay = max(lastDay, d)
 	}
+	w.Left = 100 - top
 	days := map[int][]row{}
 	for _, r := range rows {
 		if r.at.Before(w.Start) || !r.at.Before(w.Resets) {
@@ -266,7 +291,10 @@ func (w *Week) recall(saved []Week) {
 	}
 }
 
-func same(a, b Week) bool { return a.Start.Sub(b.Start).Abs() < time.Hour }
+// same tells a week by its start or its end: an early reset moves one of them.
+func same(a, b Week) bool {
+	return a.Start.Sub(b.Start).Abs() < time.Hour || a.Resets.Sub(b.Resets).Abs() < time.Hour
+}
 
 // daily keeps the last reading of each day, which is enough for a week that is over.
 func daily(in []Reading) []Reading {

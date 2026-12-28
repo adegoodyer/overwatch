@@ -110,9 +110,9 @@ func TestWorktreesDiffAndFeed(t *testing.T) {
 	body := get(t, s, "localhost:8686", "/worktrees").Body.String()
 	contains(t, "Worktrees", body, `<span class="pname">feature-certs</span> <span class="pill s-live">active</span>`, "<code>feature/certs</code>",
 		`href="/p/example/ledger?v=feature-certs">ledger - 1 doc</a>`, "certs - draft", "base", `sse-connect="/events?seen=`)
-	contains(t, "by repo", body, "<h2>example</h2>", `<a href="/worktrees" aria-current="page">By repo</a>`)
+	contains(t, "by repo", body, "<h2>example</h2>", `<a href="/worktrees" aria-current="page" data-swap>By repo</a>`)
 	latest := get(t, s, "localhost:8686", "/worktrees?sort=latest").Body.String()
-	contains(t, "latest first", latest, `<span class="pname">feature-certs</span>`, `<a href="/worktrees?sort=latest" aria-current="page">Latest first</a>`, "example · ")
+	contains(t, "latest first", latest, `<span class="pname">feature-certs</span>`, `<a href="/worktrees?sort=latest" aria-current="page" data-swap>Latest first</a>`, "example · ")
 	if strings.Contains(latest, "<h2>example</h2>") {
 		t.Error("latest first is one list, with no heading for each repo")
 	}

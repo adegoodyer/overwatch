@@ -41,7 +41,7 @@ test("the menu stays where it is from page to page, connected or not", async ({ 
   for (const width of [820, 1360]) {
     await page.setViewportSize({ width, height: 768 });
     const seen = new Set();
-    for (const path of ["/", "/sessions", "/projects", "/roadmaps", "/phases", "/p/example/ledger/phases/map", "/steps", "/worktrees", "/activity", "/settings"]) {
+    for (const path of ["/", "/sessions", "/projects", "/roadmaps", "/phases", "/p/example/ledger/phases/map", "/steps", "/worktrees", "/activity", "/usage", "/settings"]) {
       await page.goto(path, { waitUntil: "commit" });
       const at = async () => seen.add(Math.round((await page.locator(".site-nav a").first().boundingBox()).x));
       await page.evaluate(() => document.fonts.ready);
@@ -103,7 +103,7 @@ test("the two lists below the timeline are equally wide and start level", async 
 test("Live is at the top right of every page that updates, and left of the hours on Sessions, clear of both", async ({ page }) => {
   for (const width of [1440, 820, 360]) {
     await page.setViewportSize({ width, height: 800 });
-    for (const path of ["/", "/sessions", "/projects", "/roadmaps", "/phases", "/steps", "/p/example/ledger/phases/map", "/p/example/ledger", "/p/example/ledger/releases", "/p/example/ledger/facts", "/worktrees", "/activity"]) {
+    for (const path of ["/", "/sessions", "/projects", "/roadmaps", "/phases", "/steps", "/p/example/ledger/phases/map", "/p/example/ledger", "/p/example/ledger/releases", "/p/example/ledger/facts", "/worktrees", "/activity", "/usage"]) {
       await page.goto(path);
       const live = await page.locator("#live").boundingBox();
       const hours = path === "/sessions" ? await page.locator(".home-h .seg").boundingBox() : { x: width, y: live.y, height: live.height };
