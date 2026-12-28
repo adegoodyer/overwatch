@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-28
+
 ### Fixed
 
 - the usage collector's own run of Claude Code no longer shows up on Sessions for a few seconds when another chat does something at the same time
