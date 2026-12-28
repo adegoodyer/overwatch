@@ -117,12 +117,13 @@ class Stream extends EventTarget {
 (htmx as { createEventSource?: (url: string) => unknown }).createEventSource = (url) => new Stream(url);
 
 // The mark in the header says how the connection is, and its popup says more.
-let state: "wait" | "on" | "off" = "wait";
+let state: "wait" | "slow" | "on" | "off" = "wait"; // slow: still connecting after a second
 let since = Date.now(); // when it came to this state
 let last = 0; // when the last update came
 let count = 0;
 const words = {
-  wait: ["Connecting", "Connecting to Overwatch."],
+  wait: ["Live", "Connecting to Overwatch."],
+  slow: ["Connecting", "Connecting to Overwatch."],
   on: ["Live", "This page updates by itself when something changes."],
   off: ["Stopped", "The connection to Overwatch is lost, so this page may be out of date. It tries again every 2 seconds and catches up by itself."],
 } as const;
@@ -134,7 +135,7 @@ function connection(now: typeof state): void {
   const [word, about] = words[state];
   const clock = (at: number) => new Date(at).toLocaleTimeString("en-GB");
   mark.dataset.live = state;
-  mark.setAttribute("aria-label", "Live updates: " + word.toLowerCase());
+  mark.setAttribute("aria-label", "Live updates: " + (state === "wait" ? "connecting" : word.toLowerCase()));
   mark.querySelector(".live-word")!.textContent = word;
   const say = (part: string, text: string) => {
     const at = document.querySelector(`#live-info [data-live-is="${part}"]`);
@@ -147,10 +148,13 @@ function connection(now: typeof state): void {
   say("count", String(count));
 }
 
+// Connecting takes a few milliseconds, so it isn't worth a word on every page.
+window.setTimeout(() => state === "wait" && connection("slow"), 1000);
+
 // The banner waits a moment: leaving a page also breaks its connection, and a blip isn't worth a word.
 let warn = 0;
 document.addEventListener("htmx:sseError", () => {
-  if (state === "on") since = Date.now();
+  if (state !== "off") since = Date.now();
   connection("off");
   if (!warn) {
     warn = window.setTimeout(() => document.getElementById("live-stopped")?.removeAttribute("hidden"), 1000);
@@ -193,12 +197,21 @@ let button = ""; // how to find the button the keyboard was on
 // An answer being written outlives the refresh: what is typed or ticked in a form, by the prompt it is for.
 type Draft = { form: string; name: string; value: string; on: boolean; at: [number, number] | null };
 let drafts: Draft[] = [];
-let asked = new Set<string>(); // the prompts that were there before the refresh
+const SEEN = 800; // ms: as long as the settle animation keeps a new prompt from being clicked
+let asked = new Set<string>(); // the prompts that were there before the refresh, for long enough to have been seen
+let came = new Map<string, number>(); // when each prompt was first there
 const draftFields = () => [...document.querySelectorAll<HTMLInputElement>("#main form[data-draft] input:not([type=hidden])")];
 const ticks = (i: HTMLInputElement) => i.type === "radio" || i.type === "checkbox";
 
+function arrivals(): void {
+  came = new Map([...document.querySelectorAll("#main .prompt")].map((p) => [p.id, came.get(p.id) ?? Date.now()]));
+}
+arrivals();
+document.addEventListener("overwatch:page", arrivals);
+
 function keepDrafts(): void {
-  asked = new Set([...document.querySelectorAll("#main .prompt")].map((p) => p.id));
+  arrivals();
+  asked = new Set([...came].filter(([, at]) => Date.now() - at > SEEN).map(([id]) => id));
   drafts = draftFields().map((i) => ({
     form: i.form?.dataset.draft ?? "", name: i.name, value: i.value, on: i.checked,
     at: i === document.activeElement ? (ticks(i) ? [0, 0] : [i.selectionStart ?? 0, i.selectionEnd ?? 0]) : null,
@@ -206,6 +219,7 @@ function keepDrafts(): void {
 }
 
 function putDrafts(): void {
+  arrivals();
   // on the forms, because htmx puts the class of anything with an id back to the new page's a moment later
   asked.forEach((id) => document.getElementById(id)?.querySelectorAll("form").forEach((f) => f.classList.add("known")));
   for (const i of draftFields()) {
@@ -224,7 +238,10 @@ function findButton(b: HTMLButtonElement | null | undefined): string {
   if (b?.dataset.dialog) return `#main [data-dialog="${CSS.escape(b.dataset.dialog)}"]`;
   const action = b?.form?.getAttribute("action");
   // the same button of the form, never another: one may allow what the other denies
-  return b && action ? `#main form[action="${CSS.escape(action)}"] button${b.name ? `[name="${CSS.escape(b.name)}"]` : ""}${b.value ? `[value="${CSS.escape(b.value)}"]` : ""}` : "";
+  // and of the same line's form, where every line has one
+  const own = [...(b?.form?.querySelectorAll<HTMLInputElement>("input[type=hidden]") ?? [])].filter((i) => !["csrf", "on"].includes(i.name));
+  const which = own.map((i) => `:has(input[name="${CSS.escape(i.name)}"][value="${CSS.escape(i.value)}"])`).join("");
+  return b && action ? `#main form[action="${CSS.escape(action)}"]${which} button${b.name ? `[name="${CSS.escape(b.name)}"]` : ""}${b.value ? `[value="${CSS.escape(b.value)}"]` : ""}` : "";
 }
 
 // A page's own dialogs. Escape closes one too, and the browser gives the keyboard back to the button that opened it.
@@ -250,14 +267,45 @@ const lineOf = (row: string) => document.querySelector<HTMLElement>(`#main [data
 const rowOf = (a: Element) => a.closest<HTMLElement>("[data-move]")?.dataset.move ?? "";
 const links = (href: string, row: string) => [...document.querySelectorAll<HTMLAnchorElement>("#main a")].filter((a) => a.getAttribute("href") === href && rowOf(a) === row);
 
+const contentOf = (html: string) => still(html.slice(html.indexOf("<main"), html.lastIndexOf("</main>")));
+// how much waits, in the menu, which is outside what is swapped
+function counts(html: string): void {
+  for (const [, id, none, n] of html.matchAll(/<b class="nav-n" id="([\w-]+)"( hidden)?>(\d+)/g)) {
+    const count = document.getElementById(id);
+    if (!count) continue;
+    count.hidden = !!none;
+    count.firstChild!.textContent = n;
+  }
+}
+// showing notes a page that was put in place by a click rather than by a refresh.
+export function showing(html: string): void {
+  counts(html);
+  shown = contentOf(html);
+  stuck = null;
+}
+
+// A refresh asked for on one page may come back when another is shown.
+const askedOn = new WeakMap<XMLHttpRequest, string>();
+const address = () => location.href.split("#")[0];
+document.addEventListener("htmx:beforeRequest", (e) => {
+  if (document.querySelector("#main[data-still]")) e.preventDefault();
+  else askedOn.set((e as CustomEvent).detail.xhr, address());
+});
+
 document.addEventListener("htmx:beforeSwap", (e) => {
   const d = (e as CustomEvent).detail;
+  if (askedOn.get(d.xhr) !== address()) {
+    d.shouldSwap = false;
+    window.setTimeout(() => htmx.trigger("#main", "sse:board"));
+    return;
+  }
   if (d.xhr.status === 404) {
     d.shouldSwap = true; // the project or worktree has gone, and overwatch's own page says so
     d.isError = false;
   }
   const html: string = d.xhr.responseText;
-  const main = still(html.slice(html.indexOf("<main"), html.lastIndexOf("</main>")));
+  counts(html);
+  const main = contentOf(html);
   if (document.querySelector("#main dialog[open]")) {
     d.shouldSwap = false; // a question is being asked: the page catches up once it is answered
     missed = true;
@@ -312,6 +360,10 @@ export function localTimes(): void {
     if (t.dataset.since !== undefined) {
       t.textContent = howLong(Date.now() - at.getTime());
       t.title = "since " + at.toLocaleString("en-GB");
+      return;
+    }
+    if (t.dataset.weekday !== undefined) {
+      t.textContent = at.toLocaleDateString("en-GB", { weekday: "short" });
       return;
     }
     const clock = at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });

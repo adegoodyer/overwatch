@@ -51,6 +51,7 @@ type Options struct {
 	Sync         Syncs                   // the board-sync service - nil when no target is configured
 	Sessions     Sessions                // the running sessions - nil when no directory is configured
 	Prompts      Prompts                 // the permission prompts to answer - nil leaves them to Claude Code
+	Usage        Usage                   // what the allowance was used for - nil when no directory is configured
 	Stars        *stars.Store            // the starred projects - nil keeps them until the server stops
 	Order        *order.Store            // how the home page is sorted - nil keeps it until the server stops
 	Visits       *visits.Store           // when the home page was last looked at - nil keeps it until the server stops
@@ -133,6 +134,7 @@ func New(o Options) (*Server, error) {
 	mux.HandleFunc("POST /read", s.markRead)
 	mux.HandleFunc("GET /sessions", s.sessions)
 	mux.HandleFunc("GET /steps", s.yours)
+	mux.HandleFunc("GET /usage", s.usage)
 	mux.HandleFunc("GET /projects", s.index)
 	mux.HandleFunc("GET /p/{repo}/{project}", s.project)
 	mux.HandleFunc("GET /p/{repo}/{project}/decisions", s.decisions)
@@ -237,6 +239,16 @@ func (s *Server) metrics() *prometheus.Registry {
 			func() float64 { n, _ := s.opts.Boards.Counts(); return float64(n) }),
 		prometheus.NewCounterFunc(prometheus.CounterOpts{Name: "overwatch_poll_scans_total", Help: "Reads made by polling rather than by a file event."},
 			func() float64 { _, n := s.opts.Boards.Counts(); return float64(n) }))
+	if s.opts.Usage != nil {
+		gauge("overwatch_usage_reading_age_seconds", "How old the last reading of the weekly allowance is; -1 without one.", func(*board.Board) float64 {
+			for _, w := range s.opts.Usage.Current().Weeks {
+				if n := len(w.Readings); n > 0 {
+					return time.Since(w.Readings[n-1].At).Seconds()
+				}
+			}
+			return -1
+		})
+	}
 	if s.opts.Sync != nil {
 		reg.MustRegister(s.opts.Sync.Metrics())
 	}
@@ -247,6 +259,8 @@ func (s *Server) metrics() *prometheus.Registry {
 type page struct {
 	Title   string
 	Count   int // how many things wait for the reader, before the title
+	Waits   int // how many the home page lists, beside its name in the menu
+	Asks    int // how many sessions wait for an answer, beside Sessions
 	Footer  string
 	Version version.Info
 	Data    any
@@ -255,18 +269,33 @@ type page struct {
 	Live    string // where the board was when a live page was made; empty for a page that never changes
 	Canvas  bool   // the page is a map that fills the window: no footer, no scrolling
 	Runs    bool   // running sessions are read
+	Usage   bool   // the usage is read
 	Auth    bool   // a token is asked for, so there is a sign-out
 }
 
 func (s *Server) page(title string) page {
-	return page{Title: title, Footer: s.opts.Footer, Version: s.opts.Version, CSRF: s.csrf, Runs: s.opts.Sessions != nil, Auth: s.auth != nil}
+	p := s.bare(title)
+	b := s.opts.Boards.Current()
+	all, _ := s.waiting(b, time.Now())
+	p.Waits = len(all)
+	if p.Runs {
+		needs, _, _, _ := s.sorted(b)
+		p.Asks = len(needs)
+	}
+	return p
+}
+
+// bare is a page for someone who hasn't signed in: it says nothing about the projects.
+func (s *Server) bare(title string) page {
+	return page{Title: title, Footer: s.opts.Footer, Version: s.opts.Version, CSRF: s.csrf, Runs: s.opts.Sessions != nil, Usage: s.opts.Usage != nil, Auth: s.auth != nil}
 }
 
 // livePage is a page that keeps itself up to date. It must be made before the board is read: a change in between then
 // shows as one refresh too many, never one too few.
 func (s *Server) livePage(title string) page {
+	at := s.position()
 	p := s.page(title)
-	p.Live = s.position()
+	p.Live = at
 	p.Polls = s.opts.Boards.Notice() != ""
 	return p
 }

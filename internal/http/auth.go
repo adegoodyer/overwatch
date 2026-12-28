@@ -125,7 +125,7 @@ func (s *Server) signinForm(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, safeNext(r.URL.Query().Get("next")), http.StatusSeeOther)
 		return
 	}
-	p := s.page("Sign in")
+	p := s.bare("Sign in")
 	p.Auth = false // nobody is signed in here, so there is nothing to sign out of
 	p.Data = signinPage{Next: safeNext(r.URL.Query().Get("next"))}
 	s.render(w, "signin", p)
@@ -144,7 +144,7 @@ func (s *Server) signin(w http.ResponseWriter, r *http.Request) {
 	if subtle.ConstantTimeCompare(given, s.auth.token) != 1 {
 		time.Sleep(500 * time.Millisecond) // a wrong guess costs time; the token's length does the rest
 		s.opts.Log.Warn("sign-in refused")
-		p := s.page("Sign in")
+		p := s.bare("Sign in")
 		p.Auth = false
 		p.Data = signinPage{Next: next, Wrong: true}
 		s.renderStatus(w, http.StatusForbidden, "signin", p)

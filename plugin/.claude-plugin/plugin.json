@@ -20,6 +20,12 @@
       "title": "Folders to leave out",
       "description": "Sessions started in these folders are never shown. Put : between them, such as ~/work:~/clients",
       "default": ""
+    },
+    "private_folders": {
+      "type": "string",
+      "title": "Folders whose usage has no name",
+      "description": "What sessions in these folders use is counted for the Usage page without the folder or the session's name. Put : between them, such as ~/work:~/clients. Folders to leave out are treated this way too",
+      "default": ""
     }
   }
 }

@@ -4,7 +4,6 @@ import (
 	"html/template"
 	"net/http"
 	"net/url"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
@@ -14,7 +13,6 @@ import (
 	"github.com/adegoodyer/overwatch/internal/board"
 	"github.com/adegoodyer/overwatch/internal/docs"
 	"github.com/adegoodyer/overwatch/internal/prompts"
-	"github.com/adegoodyer/overwatch/internal/repos"
 	"github.com/adegoodyer/overwatch/internal/sessions"
 )
 
@@ -175,16 +173,14 @@ func (s *Server) sessions(w http.ResponseWriter, r *http.Request) {
 	s.render(w, "sessions", p)
 }
 
-// running puts the sessions in their groups and in order, the starred projects' first in each.
-func (s *Server) running(r *http.Request, b *board.Board) sessionsPage {
-	out := sessionsPage{Notice: s.opts.Boards.Notice(), Feed: s.feed(r, b, onOverview, nil), Scale: newScale(r)}
+// sorted puts the sessions in their groups and in order, the starred projects' first in each.
+func (s *Server) sorted(b *board.Board) (needs, read, working, quiet []work) {
 	asked := map[string][]question{}
 	if s.opts.Prompts != nil {
 		for _, q := range s.opts.Prompts.Current() {
 			asked[q.Session] = append(asked[q.Session], question{q, s.csrf, quick})
 		}
 	}
-	taken := map[*board.Project]bool{}
 	for _, one := range s.opts.Sessions.Current() {
 		k := place(b, one)
 		k.Prompts = asked[one.ID]
@@ -199,31 +195,41 @@ func (s *Server) running(r *http.Request, b *board.Board) sessionsPage {
 			k.CSRF = s.csrf
 		}
 		if one.State == sessions.Idle && one.Running == 0 && (one.Empty || time.Since(one.Since) > quietAfter) {
-			out.Quiet = append(out.Quiet, k)
+			quiet = append(quiet, k)
 			continue
-		}
-		if k.P != nil {
-			taken[k.P] = true
 		}
 		// one with tasks still going comes back by itself when they end
 		if one.State == sessions.Busy || one.State == sessions.Idle && one.Running > 0 {
-			out.Working = append(out.Working, k)
+			working = append(working, k)
 		} else if k.Blocked() {
-			out.Needs = append(out.Needs, k)
+			needs = append(needs, k)
 		} else {
-			out.Read = append(out.Read, k)
+			read = append(read, k)
 		}
 	}
 	longest := func(a, z work) int { return a.Since.Compare(z.Since) }
-	slices.SortStableFunc(out.Working, longest)
-	slices.SortStableFunc(out.Read, longest)
-	slices.SortStableFunc(out.Quiet, func(a, z work) int { return longest(z, a) })
-	slices.SortStableFunc(out.Needs, longest)
-	for _, list := range [][]work{out.Needs, out.Read, out.Working, out.Quiet} {
+	slices.SortStableFunc(working, longest)
+	slices.SortStableFunc(read, longest)
+	slices.SortStableFunc(quiet, func(a, z work) int { return longest(z, a) })
+	slices.SortStableFunc(needs, longest)
+	for _, list := range [][]work{needs, read, working, quiet} {
 		starredFirst(s, list, func(w work) bool { return s.starred(w.P) })
 	}
 	// waiting before idle, starred or not: it is stopped halfway
-	slices.SortStableFunc(out.Needs, func(a, z work) int { return strings.Compare(z.State, a.State) })
+	slices.SortStableFunc(needs, func(a, z work) int { return strings.Compare(z.State, a.State) })
+	return needs, read, working, quiet
+}
+
+// running is the Sessions page: the sessions in their groups, and the projects nobody is working on.
+func (s *Server) running(r *http.Request, b *board.Board) sessionsPage {
+	out := sessionsPage{Notice: s.opts.Boards.Notice(), Feed: s.feed(r, b, onOverview, nil), Scale: newScale(r)}
+	out.Needs, out.Read, out.Working, out.Quiet = s.sorted(b)
+	taken := map[*board.Project]bool{}
+	for _, w := range slices.Concat(out.Needs, out.Read, out.Working) {
+		if w.P != nil {
+			taken[w.P] = true
+		}
+	}
 	for _, pr := range b.Projects {
 		if v := pr.Default(); v != nil && !taken[pr] && v.Summary.Next != nil && v.Summary.Stage != "retired" {
 			out.Free = append(out.Free, free{P: pr, V: v, Step: v.Summary.Next, URL: board.PageURL(pr, v, "") + "#" + v.Summary.Next.Anchor})
@@ -338,57 +344,8 @@ func (s *Server) dismiss(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/sessions", http.StatusSeeOther)
 }
 
-// place finds the project a session's path is in. A path can be in two repos, one inside the other as a submodule: the
-// one where the project has a plan wins, then the inner one.
+// place finds the project a session's path is in.
 func place(b *board.Board, one sessions.Session) work {
-	out := work{Session: one}
-	in := slices.DeleteFunc(slices.Clone(b.Checkouts), func(c *repos.Checkout) bool { return !within(c.Path, one.Path) })
-	slices.SortStableFunc(in, func(a, z *repos.Checkout) int { return len(z.Path) - len(a.Path) })
-	for _, c := range in {
-		p := projectAt(b, c, one.Path)
-		if out.Repo == "" {
-			out.Repo, out.Worktree = c.Repo, c.Name
-		}
-		if p == nil {
-			continue
-		}
-		v := p.Version(c.Name)
-		if v == nil {
-			v = p.Default()
-		}
-		if planned := v.Summary.StepsTotal > 0; out.P == nil || planned {
-			out.P, out.V, out.Repo, out.Worktree = p, v, c.Repo, c.Name
-			if planned {
-				break
-			}
-		}
-	}
-	return out
-}
-
-// projectAt is the project of a checkout that holds the path or, for a path outside them all in a worktree, the only one
-// the worktree changes.
-func projectAt(b *board.Board, c *repos.Checkout, path string) *board.Project {
-	var best, changed *board.Project
-	most, many := -1, 0
-	for _, p := range b.Projects {
-		if p.Repo != c.Repo || p.Default() == nil {
-			continue
-		}
-		if dir := filepath.Join(c.Path, filepath.FromSlash(p.Default().Dir)); within(dir, path) && len(dir) > most {
-			best, most = p, len(dir)
-		}
-		if c.Kind == repos.Worktree && slices.ContainsFunc(p.Worktrees, func(v *board.View) bool { return v.Checkout == c.Name }) {
-			changed, many = p, many+1
-		}
-	}
-	if best == nil && many == 1 {
-		return changed
-	}
-	return best
-}
-
-func within(dir, path string) bool {
-	rel, err := filepath.Rel(dir, path)
-	return err == nil && path != "" && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
+	at := b.Place(one.Path)
+	return work{Session: one, P: at.Project, V: at.View, Repo: at.Repo, Worktree: at.Checkout}
 }

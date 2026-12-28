@@ -180,7 +180,7 @@ test("Sessions has those that need you first, each with its timeline, and opens 
   await page.goto("/projects");
   await page.locator(".site-nav").getByRole("link", { name: "Sessions" }).click();
   await expect(page.locator("h1")).toHaveText("Sessions");
-  await expect(page.locator(".site-nav [aria-current]")).toHaveText("Sessions");
+  await expect(page.locator(".site-nav [aria-current] > span")).toHaveText("Sessions");
   const run = page.locator(".run");
   await expect(page.locator(".run-name")).toHaveText(["Stuck rollouts", "Second provider format", "On-call panel"]);
   await expect(run.first()).toContainText("waiting for permission");
@@ -214,7 +214,7 @@ test("your steps are split into those you can start and those that wait, which s
   await page.goto("/yours"); // where it was up to v0.6
   await expect(page).toHaveURL(/\/steps$/);
   await expect(page.locator("h1")).toHaveText("Your steps");
-  await expect(page.locator(".site-nav a")).toHaveText(["Home", "Sessions", "Projects", "Roadmaps", "Phases", "Steps", "Worktrees", "Activity"]);
+  await expect(page.locator(".site-nav a > span")).toHaveText(["Home", "Sessions", "Projects", "Roadmaps", "Phases", "Steps", "Worktrees", "Activity", "Usage"]);
   await expect(page.getByRole("heading", { name: "Recent changes" })).toHaveCount(0);
   const part = (name) => page.locator("section").filter({ has: page.getByRole("heading", { name }) });
   await expect(part("Ready for you").locator("li")).toHaveCount(1);
@@ -231,7 +231,7 @@ test("Roadmaps lists every project's roadmap beside the one being read", async (
   await page.goto("/projects");
   await page.locator(".site-nav").getByRole("link", { name: "Roadmaps" }).click();
   await expect(page).toHaveURL(/\/roadmaps$/);
-  await expect(page.locator(".site-nav [aria-current]")).toHaveText("Roadmaps");
+  await expect(page.locator(".site-nav [aria-current] > span")).toHaveText("Roadmaps");
   const list = page.getByRole("navigation", { name: "Roadmaps", exact: true });
   await list.getByRole("link", { name: "ledger" }).click();
   await expect(list.locator("[aria-current]")).toContainText("ledger");
@@ -286,7 +286,7 @@ test("Home has what waits for you, to choose from by kind, and what happened, wi
   await page.goto("/projects");
   await page.locator(".brand").click();
   await expect(page.locator("h1")).toHaveText("Home");
-  await expect(page.locator(".site-nav [aria-current]")).toHaveText("Home");
+  await expect(page.locator(".site-nav [aria-current] > span")).toHaveText("Home");
   const waits = page.getByRole("region", { name: /^Waiting for you/ });
   const total = Number(await waits.locator("h2 .count").innerText());
   expect(await waits.locator("li.wait:not(details *)").count()).toBeLessThanOrEqual(total);
@@ -358,4 +358,41 @@ test("a project's page says where it stands, with its releases and facts on page
   await page.locator(".tabs").getByRole("link", { name: "Facts" }).click();
   await expect(page.locator("dl.facts")).toContainText(/Type\s*personal service/);
   await expect(page.locator(".tabs [aria-current=page]")).toHaveText("Facts");
+});
+
+test("Do first shows on the line being pointed at or reached with the keyboard, and stays on one that is chosen", async ({ page }) => {
+  await page.goto("/");
+  // by its name, because other tests put lines first at the same time
+  const line = page.locator(".wait", { hasText: "Poll the clusters every minute" });
+  const form = line.locator(".star-form");
+  await page.mouse.move(0, 0);
+  await expect(form).toHaveCSS("opacity", "0");
+  await line.hover();
+  await expect(form).toHaveCSS("opacity", "1");
+  await page.mouse.move(0, 0);
+  await expect(form).toHaveCSS("opacity", "0");
+  await line.getByRole("button").focus();
+  await expect(form).toHaveCSS("opacity", "1");
+  await line.getByRole("button").evaluate((b) => { b.blur(); b.setAttribute("aria-pressed", "true"); });
+  await expect(form).toHaveCSS("opacity", "1");
+});
+
+test("a refresh leaves the keyboard on the line it was on", async ({ page }) => {
+  // every refresh brings a page that differs, so that none is left alone
+  let n = 0;
+  await page.route("**/*", async (r) => {
+    if (!r.request().headers()["hx-request"]) return r.fallback();
+    const got = await r.fetch();
+    await r.fulfill({ response: got, body: (await got.text()).replace("</h1>", ` ${++n}</h1>`) });
+  });
+  await page.goto("/");
+  await expect(page.locator("#live")).toHaveAccessibleName("Live updates: live");
+  const button = page.getByRole("button", { name: "Do first: Poll the clusters every minute" });
+  await button.focus();
+  await page.evaluate(() => {
+    document.addEventListener("htmx:afterSwap", () => (window.swapped = true));
+    document.getElementById("main").dispatchEvent(new CustomEvent("sse:board"));
+  });
+  await expect.poll(() => page.evaluate(() => window.swapped)).toBe(true);
+  await expect(button).toBeFocused();
 });

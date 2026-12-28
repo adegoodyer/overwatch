@@ -1,9 +1,9 @@
 {{define "content"}}{{with .Data}}
-<div class="flex flex-wrap items-center gap-x-4 gap-y-2"><h1 class="page-title">Worktrees</h1>
-<nav class="seg" aria-label="Order"><a href="/worktrees"{{if not .Latest}} aria-current="page"{{end}}>By repo</a><a href="/worktrees?sort=latest"{{if .Latest}} aria-current="page"{{end}}>Latest first</a></nav></div>
+<div class="list-head"><h1 class="page-title">Worktrees</h1>
+<nav class="seg" aria-label="Order"><a href="/worktrees"{{if not .Latest}} aria-current="page"{{end}} data-swap>By repo</a><a href="/worktrees?sort=latest"{{if .Latest}} aria-current="page"{{end}} data-swap>Latest first</a></nav></div>
 <p class="mt-2 max-w-prose text-[0.88rem] text-dim">Each linked worktree{{if .Latest}}, the latest worked on first{{else}}, under its repo{{end}}. One is active for 5 minutes after a doc, its index or its branch last changed.</p>
 {{template "slow" .Notice}}
-{{$latest := .Latest}}{{range .Groups}}<section class="panel mt-4">
+{{$latest := .Latest}}{{range .Groups}}<section class="panel mt-4" data-move="{{if .Repo}}repo {{.Repo}}{{else}}latest{{end}}">
 {{if .Repo}}<div class="panel-h of"><h2>{{.Repo}}</h2><span class="count">{{len .Worktrees}}</span></div>
 {{end}}<table class="board cards{{if .Repo}} under{{end}}">
   <thead><tr><th scope="col">Worktree</th><th scope="col">Changed projects</th><th scope="col">Last change</th><th scope="col">Last commit</th></tr></thead>

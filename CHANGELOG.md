@@ -6,6 +6,24 @@
 
 - a project's data model has a page beside its specification, is searched and is in Activity when it changes. Overwatch looks for `docs/00-data-model.md`, or the file named with `data_model` under `docs`. A project without one gets no warning, and `overwatch init` finds a `data-model.md` or `domain-model.md`
 
+## [0.13.0] - 2026-12-28
+
+### Added
+
+- a **Usage** page that shows what your weekly Claude allowance was used for: how much each phase, project or model took beside the steps you finished with it, how fast the allowance is going, which chats are the heaviest and which phases are likely to fit before the reset. The plugin collects the figures once you make a folder for them ([Showing What Your Claude Usage Bought](docs/usage.md))
+- the menu says how much waits for you: what Home lists, and how many sessions need an answer
+
+### Changed
+
+- the highlight of a toggle slides to what you choose. The order of Worktrees changes in place instead of loading the page again
+- moving between pages is quicker and steadier. Only the content changes, while the menu and the live connection stay as they are. Before, each click loaded a whole new page and faded the old one through it. A map still loads as a page of its own
+- a page that is loaded whole no longer shifts as it appears. The fonts, the times and your choice of list or map are there from the first moment, where they used to arrive just after it. The Live button no longer changes size on every page: it says Connecting only when that takes more than a second
+- on the home page, **Do first** shows on the line you point at or reach with the keyboard, and always on a touch screen. A line you put first always shows it
+- when a page refreshes itself, the keyboard stays on the star or **Do first** button it was on. It used to go to the first one on the page
+- a prompt that has just appeared can't be clicked for a moment, so that a click meant for something else doesn't answer it. That now holds when the page refreshes twice in a row
+- a page's toggle is always at the top right, just before Live, which no longer moves on Sessions
+- on a phone or in a narrow window the menu is one row that scrolls sideways, open at the page you are on. It took three rows on a phone
+
 ## [0.12.2] - 2026-12-27
 
 ### Changed

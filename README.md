@@ -133,7 +133,7 @@ examples/make-repo.sh /tmp/overwatch-example
 
 docker run --rm -p 127.0.0.1:8686:8080 --user "$(id -u):$(id -g)" --read-only --cap-drop ALL \
   -v /tmp/overwatch-example:/tmp/overwatch-example:ro -e OVERWATCH_CONFIG=/tmp/overwatch-example/overwatch.yaml \
-  ghcr.io/adegoodyer/overwatch:0.12.2
+  ghcr.io/adegoodyer/overwatch:0.13.0
 
 cd -
 ```
@@ -147,7 +147,7 @@ Open http://127.0.0.1:8686. To see it update, tick a step in one of the example'
    mkdir -p ~/overwatch
    cd ~/overwatch
    repo=/home/you/src/shop
-   docker run --rm -v "$repo:$repo:ro" --user "$(id -u):$(id -g)" ghcr.io/adegoodyer/overwatch:0.12.2 init "$repo" > overwatch.yaml
+   docker run --rm -v "$repo:$repo:ro" --user "$(id -u):$(id -g)" ghcr.io/adegoodyer/overwatch:0.13.0 init "$repo" > overwatch.yaml
    ```
 
 2. Read `overwatch.yaml` through and correct anything it got wrong. It finds files by their names, so it can miss one with an unusual name. [Your Repos and Docs](#your-repos-and-docs) explains the file.
@@ -224,8 +224,9 @@ How Overwatch runs is set with environment variables, under `environment` in `co
 | `OVERWATCH_POLL_INTERVAL` | `0` | how often to look for changes, such as `2s`, where file events don't reach the container (Docker Desktop can lose them). `0` uses file events. `overwatch check --events` tells you whether they arrive |
 | `OVERWATCH_TOKEN_FILE` | - | a file holding an access token of at least 32 characters (`openssl rand -hex 32`). When it is set, every page asks for the token once per browser |
 | `OVERWATCH_URL` | - | the address you open Overwatch at, such as `http://127.0.0.1:8686`, for the links on cards sent by [board sync](docs/board-sync.md) |
-| `OVERWATCH_STATE_DIR` | - | a folder Overwatch can write to, where it saves the activity, how long to keep it, the sessions you dismissed, the projects you starred, how the home page is sorted and when you last looked at it. Without it they are lost when it stops |
+| `OVERWATCH_STATE_DIR` | - | a folder Overwatch can write to, where it saves the activity, how long to keep it, the sessions you dismissed, the projects you starred, how the home page is sorted, when you last looked at it and what each week of your Claude allowance was used for. Without it they are lost when it stops |
 | `OVERWATCH_PROMPTS_DIR` | - | the folder through which [permission prompts and questions are answered](docs/sessions.md#answering-permission-prompts-and-questions) from the Sessions page. It needs `OVERWATCH_TOKEN_FILE` and `OVERWATCH_SESSIONS_DIR` |
+| `OVERWATCH_USAGE_DIR` | - | the folder [the collector](docs/usage.md) writes to. When it is set, Overwatch has a Usage page that shows what your weekly Claude allowance was used for |
 | `OVERWATCH_SESSIONS_DIR` | - | the folder [the Claude Code plugin](docs/sessions.md) writes to. When it is set, Overwatch has a Sessions page |
 
 ### Keeping Stars and Activity
@@ -318,6 +319,7 @@ Overwatch shows what is in the files, so Claude has to update them as it works. 
 ## More Documentation
 - [How Overwatch Reads Your Docs](docs/doc-layout.md): the files, tables and words it understands, with examples
 - [Showing Your Claude Code Sessions](docs/sessions.md): the plugin, what it records and answering prompts
+- [Showing What Your Claude Usage Bought](docs/usage.md): what your weekly allowance was used for, beside the steps you finished
 - [Checks](docs/checks.md): what each warning means and how to change them
 - [Board Sync](docs/board-sync.md): sending a project's steps to another app
 - [Changelog](CHANGELOG.md): what each release added

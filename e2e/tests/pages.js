@@ -31,6 +31,8 @@ module.exports = {
     "/sessions?open=a",
     "/sessions?hours=12",
     "/activity",
+    "/usage",
+    "/usage?by=model",
     "/search?q=a",
     "/settings",
     "/about",

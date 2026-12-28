@@ -152,6 +152,24 @@ func stepName(s docs.Step) string {
 	return "a step"
 }
 
+// StepTold is what an event says happened to a step, "done" or "reopened"; "" when it is about something else. A step
+// without a number is known by its text.
+func (e Event) StepTold(s docs.Step) string {
+	if e.Kind != "step-done" {
+		return ""
+	}
+	for _, what := range []string{"done", "reopened"} {
+		start := stepName(s) + " " + what + ": "
+		if s.Label() == "" {
+			start += short(s.Text)
+		}
+		if strings.HasPrefix(e.Text, start) {
+			return what
+		}
+	}
+	return ""
+}
+
 // viewChanges compares a version's docs with the last build's. A worktree's doc that hadn't changed until now is
 // compared with where its branch left the default branch, which is what it was.
 func (bl *Builder) viewChanges(p *Project, old, v *View, now time.Time) []Event {

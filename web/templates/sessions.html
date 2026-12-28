@@ -37,7 +37,7 @@
   {{if or .WindowURL (and .CSRF (not .Prompts))}}<div class="detail-do">{{if .WindowURL}}<a class="{{if .Prompts}}plain-link{{else}}btn{{end}}" href="{{.WindowURL}}" data-chat="{{.ChatURL}}" title="Brings up its VS Code window. Click again to open the chat">Open chat</a>{{end}}{{if and .CSRF (not .Prompts)}}{{template "dismiss" .}}<button class="btn-line" type="submit">Dismiss</button></form>{{end}}<span class="run-again" role="status"></span></div>{{end}}
 </article>{{end}}
 {{define "content"}}{{with .Data}}
-<div class="home-h">
+<div class="list-head">
   <h1 class="page-title">Sessions</h1>
   <nav class="seg" aria-label="Length of the timeline">{{range .Scale.Choices}}<a href="{{.URL}}" data-open{{if .On}} aria-current="true"{{end}}>{{.Label}}</a>{{end}}</nav>
 </div>

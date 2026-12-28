@@ -10,6 +10,8 @@ import "./palette";
 import "./phases";
 import "./filter";
 import "./stars";
+import "./toggles";
+import "./pages";
 
 type Settings = {
   theme?: "light" | "dark"; // absent = follow the system
@@ -117,7 +119,6 @@ drawHome();
 blocked();
 
 // Notifications have a switch of their own: turning them on needs the browser's permission first.
-const alerts = [...document.querySelectorAll<HTMLButtonElement>("button[data-alerts]")];
 function showAlerts(note = ""): void {
   let on = false;
   try {
@@ -125,25 +126,33 @@ function showAlerts(note = ""): void {
   } catch {
     // no storage: off
   }
-  alerts.forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.alerts === "on") === on)));
+  document.querySelectorAll<HTMLButtonElement>("button[data-alerts]").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.alerts === "on") === on)));
   const at = document.getElementById("alerts-note");
   if (at) at.textContent = note;
 }
-alerts.forEach((b) =>
-  b.addEventListener("click", async () => {
-    const on = b.dataset.alerts === "on";
-    if (on && !("Notification" in window)) return showAlerts("This browser has none for this address.");
-    if (on && (await Notification.requestPermission()) !== "granted") return showAlerts("The browser blocks them. Allow notifications for this site in its settings, then turn them on here.");
-    try {
-      localStorage.setItem(ALERTS, on ? "on" : "off");
-    } catch {
-      return showAlerts("This browser doesn't let the page keep the choice.");
-    }
-    showAlerts();
-  }),
-);
+document.addEventListener("click", async (e) => {
+  const b = (e.target as Element | null)?.closest<HTMLButtonElement>("button[data-alerts]");
+  if (!b) return;
+  const on = b.dataset.alerts === "on";
+  if (on && !("Notification" in window)) return showAlerts("This browser has none for this address.");
+  if (on && (await Notification.requestPermission()) !== "granted") return showAlerts("The browser blocks them. Allow notifications for this site in its settings, then turn them on here.");
+  try {
+    localStorage.setItem(ALERTS, on ? "on" : "off");
+  } catch {
+    return showAlerts("This browser doesn't let the page keep the choice.");
+  }
+  showAlerts();
+});
 showAlerts();
 document.addEventListener("click", onClick);
+// another page's content was put in place
+document.addEventListener("overwatch:page", () => {
+  apply(load());
+  localTimes();
+  drawHome();
+  blocked();
+  showAlerts();
+});
 
 // The filter menu closes on a click outside it and on Escape, which gives the keyboard back to its button.
 document.addEventListener("click", (e) => {
