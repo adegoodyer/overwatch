@@ -333,8 +333,10 @@ test("a starred project goes to the top of every list, in every open page and af
 
 test("a star chosen while reading a roadmap leaves that roadmap open", async ({ page }) => {
   await page.goto(`${base}/roadmaps`);
-  await page.locator(".reader-list a").last().click();
-  const reading = await page.locator(".reader-h h2").innerText();
+  const last = page.locator(".reader-list a").last();
+  const reading = decodeURIComponent((await last.getAttribute("href")).split("/").pop());
+  await last.click();
+  await expect(page.locator(".reader-h h2")).toHaveText(reading); // the page changes in place, so the click doesn't wait for it
   const star = page.locator(".reader-h").getByRole("button", { name: `Star ${reading}` });
   await star.click();
   await expect(page.locator(".reader-name").first()).toContainText(reading);
