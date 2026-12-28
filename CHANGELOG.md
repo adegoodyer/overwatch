@@ -6,6 +6,12 @@
 
 - a project's data model has a page beside its specification, is searched and is in Activity when it changes. Overwatch looks for `docs/00-data-model.md`, or the file named with `data_model` under `docs`. A project without one gets no warning, and `overwatch init` finds a `data-model.md` or `domain-model.md`
 
+## [0.13.1] - 2026-12-28
+
+### Fixed
+
+- the usage collector's own run of Claude Code no longer shows up on Sessions for a few seconds when another chat does something at the same time
+
 ## [0.13.0] - 2026-12-28
 
 ### Added

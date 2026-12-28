@@ -239,6 +239,14 @@ class Usage(unittest.TestCase):
         self.assertEqual(self.runs(0.5), 0)
         self.assertFalse(os.path.exists(self.home + "/sessions/one.json"))
 
+    def test_another_chat_does_not_list_its_run(self):  # UAT 6.4: each hook adds the running sessions it finds
+        os.makedirs(self.out + "-collector")
+        for sid, cwd in (("collecting", self.out + "-collector"), ("three", self.src)):
+            with open(f"{self.home}/.claude/sessions/{sid}.json", "w") as f:
+                json.dump({"pid": os.getpid(), "sessionId": sid, "name": sid, "cwd": cwd, "kind": "interactive", "status": "busy"}, f)
+        self.hook("PostToolUse")
+        self.assertEqual(os.listdir(self.home + "/sessions"), ["three.json"])
+
     def test_without_its_folder_the_hook_leaves_it_alone(self):
         os.rmdir(self.out)
         self.hook()
