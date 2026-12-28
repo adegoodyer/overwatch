@@ -33,6 +33,8 @@ type Config struct {
 	URL string
 	// SessionsDir is where the Claude Code hook writes, OVERWATCH_SESSIONS_DIR - empty leaves the sessions out.
 	SessionsDir string
+	// UsageDir is where the collector writes, OVERWATCH_USAGE_DIR - empty leaves the usage out.
+	UsageDir string
 	// PromptsDir is where the hook asks for permissions and reads the answers, OVERWATCH_PROMPTS_DIR - empty leaves
 	// them to Claude Code. It needs a token: whoever opens the page can let a command run.
 	PromptsDir string
@@ -68,6 +70,7 @@ func Load(getenv func(string) string) (Config, error) {
 	}
 	c.ConfigFile = getenv("OVERWATCH_CONFIG")
 	c.SessionsDir = getenv("OVERWATCH_SESSIONS_DIR")
+	c.UsageDir = getenv("OVERWATCH_USAGE_DIR")
 	c.StateDir = getenv("OVERWATCH_STATE_DIR")
 	if v := getenv("OVERWATCH_POLL_INTERVAL"); v != "" {
 		d, err := time.ParseDuration(v)

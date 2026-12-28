@@ -31,6 +31,7 @@ import (
 	"github.com/adegoodyer/overwatch/internal/setup"
 	"github.com/adegoodyer/overwatch/internal/stars"
 	"github.com/adegoodyer/overwatch/internal/statefile"
+	"github.com/adegoodyer/overwatch/internal/usage"
 	"github.com/adegoodyer/overwatch/internal/version"
 	"github.com/adegoodyer/overwatch/internal/visits"
 )
@@ -340,6 +341,15 @@ func serve(ctx context.Context, cfg config.Config, rc *repoconfig.Config, v vers
 		}
 		opts.Sessions = running
 	}
+	var used *usage.Reader
+	if cfg.UsageDir != "" {
+		used = usage.New(cfg.UsageDir, live, log, live.Touch)
+		if cfg.StateDir != "" {
+			if err := used.Remember(filepath.Join(cfg.StateDir, "usage.json")); err != nil {
+				log.Error("the saved usage can't be read", "error", err.Error())
+			}
+		}
+	}
 	var asking *prompts.Reader
 	if cfg.PromptsDir != "" {
 		if err := statefile.Check(filepath.Join(cfg.PromptsDir, "answers")); err != nil {
@@ -370,6 +380,9 @@ func serve(ctx context.Context, cfg config.Config, rc *repoconfig.Config, v vers
 	go live.Run(ctx)
 	if running != nil {
 		go running.Run(ctx)
+	}
+	if used != nil {
+		go used.Run(ctx)
 	}
 	if asking != nil {
 		go asking.Run(ctx)

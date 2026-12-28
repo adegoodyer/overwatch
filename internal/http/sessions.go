@@ -4,7 +4,6 @@ import (
 	"html/template"
 	"net/http"
 	"net/url"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
@@ -14,7 +13,6 @@ import (
 	"github.com/adegoodyer/overwatch/internal/board"
 	"github.com/adegoodyer/overwatch/internal/docs"
 	"github.com/adegoodyer/overwatch/internal/prompts"
-	"github.com/adegoodyer/overwatch/internal/repos"
 	"github.com/adegoodyer/overwatch/internal/sessions"
 )
 
@@ -338,57 +336,8 @@ func (s *Server) dismiss(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/sessions", http.StatusSeeOther)
 }
 
-// place finds the project a session's path is in. A path can be in two repos, one inside the other as a submodule: the
-// one where the project has a plan wins, then the inner one.
+// place finds the project a session's path is in.
 func place(b *board.Board, one sessions.Session) work {
-	out := work{Session: one}
-	in := slices.DeleteFunc(slices.Clone(b.Checkouts), func(c *repos.Checkout) bool { return !within(c.Path, one.Path) })
-	slices.SortStableFunc(in, func(a, z *repos.Checkout) int { return len(z.Path) - len(a.Path) })
-	for _, c := range in {
-		p := projectAt(b, c, one.Path)
-		if out.Repo == "" {
-			out.Repo, out.Worktree = c.Repo, c.Name
-		}
-		if p == nil {
-			continue
-		}
-		v := p.Version(c.Name)
-		if v == nil {
-			v = p.Default()
-		}
-		if planned := v.Summary.StepsTotal > 0; out.P == nil || planned {
-			out.P, out.V, out.Repo, out.Worktree = p, v, c.Repo, c.Name
-			if planned {
-				break
-			}
-		}
-	}
-	return out
-}
-
-// projectAt is the project of a checkout that holds the path or, for a path outside them all in a worktree, the only one
-// the worktree changes.
-func projectAt(b *board.Board, c *repos.Checkout, path string) *board.Project {
-	var best, changed *board.Project
-	most, many := -1, 0
-	for _, p := range b.Projects {
-		if p.Repo != c.Repo || p.Default() == nil {
-			continue
-		}
-		if dir := filepath.Join(c.Path, filepath.FromSlash(p.Default().Dir)); within(dir, path) && len(dir) > most {
-			best, most = p, len(dir)
-		}
-		if c.Kind == repos.Worktree && slices.ContainsFunc(p.Worktrees, func(v *board.View) bool { return v.Checkout == c.Name }) {
-			changed, many = p, many+1
-		}
-	}
-	if best == nil && many == 1 {
-		return changed
-	}
-	return best
-}
-
-func within(dir, path string) bool {
-	rel, err := filepath.Rel(dir, path)
-	return err == nil && path != "" && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
+	at := b.Place(one.Path)
+	return work{Session: one, P: at.Project, V: at.View, Repo: at.Repo, Worktree: at.Checkout}
 }
