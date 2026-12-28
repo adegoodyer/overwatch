@@ -344,3 +344,34 @@ test("a star chosen while reading a roadmap leaves that roadmap open", async ({ 
   await star.click();
   await expect(page.locator(".reader-name").last()).toContainText(reading);
 });
+
+test("the project menu on Activity is a narrow list under its button, with the names in line at the left", async ({ page }) => {
+  for (const project of ["ledger", "rollouts", "certs"]) {
+    const file = path.join(dir, "apps", project, "README.md");
+    writeFileSync(file, readFileSync(file, "utf8") + "\nOne more line.\n");
+  }
+  const menu = page.locator(".feed-filters .menu nav"); // by role it is missing while closed
+  const button = page.locator(".feed-filters .menu summary");
+  await expect(async () => {
+    await page.goto(`${base}/activity`);
+    expect(await menu.locator("a").count()).toBeGreaterThanOrEqual(4); // All and the three
+  }).toPass({ timeout: 10_000 });
+  for (const width of [1360, 360]) {
+    await page.setViewportSize({ width, height: 768 });
+    await page.goto(`${base}/activity`);
+    await button.click();
+    const [box, under] = [await menu.boundingBox(), await button.boundingBox()];
+    expect(box.width, `at ${width}`).toBeLessThan(330);
+    expect(box.y).toBeGreaterThanOrEqual(under.y + under.height);
+    expect(Math.abs(box.x + box.width - under.x - under.width)).toBeLessThan(1);
+    const names = await menu.locator("a").evaluateAll((links) => links.map((a) => {
+      const text = document.createRange();
+      text.selectNodeContents(a);
+      return { left: Math.round(text.getBoundingClientRect().x), height: a.getBoundingClientRect().height };
+    }));
+    expect(new Set(names.map((n) => n.left)).size, "the names line up").toBe(1);
+    if (width === 360) for (const n of names) expect(n.height).toBeGreaterThanOrEqual(44);
+  }
+  await menu.getByRole("link", { name: /^rollouts/ }).click();
+  await expect(page.locator(".feed-filters .chip")).toContainText("rollouts");
+});

@@ -4,7 +4,7 @@
 {{template "slow" .Notice}}
 {{if or .Events .Kind .Project}}<div class="feed-filters">{{template "kinds" .Kinds}}
   {{with .Project}}<a class="chip" href="{{(index $.Data.Projects 0).URL}}">{{.}} <span aria-hidden="true">×</span><span class="sr-only">- remove this filter</span></a>{{end}}
-  {{if gt (len .Projects) 2}}<details class="menu" data-keep="activity-project"><summary>Project</summary><nav class="filters filter-row" aria-label="Project">{{range .Projects}}<a href="{{.URL}}"{{if .On}} aria-current="true"{{end}}>{{.Label}}</a>{{end}}</nav></details>{{end}}
+  {{if gt (len .Projects) 2}}<details class="menu" data-keep="activity-project"><summary>Project</summary><nav class="menu-list" aria-label="Project">{{range .Projects}}<a href="{{.URL}}"{{if .On}} aria-current="true"{{end}}>{{.Label}}</a>{{end}}</nav></details>{{end}}
 </div>{{end}}
 <div class="panel mt-4">{{if .Events}}{{template "feed" .}}{{else}}<p class="px-4 py-3.5 text-dim">{{if or .Kind .Project}}No changes match these filters.{{else}}Nothing has changed yet.{{end}}</p>{{end}}</div>
 {{if gt .Pages 1}}<nav class="pager" aria-label="Pages of activity">

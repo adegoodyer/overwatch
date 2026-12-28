@@ -6,6 +6,10 @@
 
 - a project's data model has a page beside its specification, is searched and is in Activity when it changes. Overwatch looks for `docs/00-data-model.md`, or the file named with `data_model` under `docs`. A project without one gets no warning, and `overwatch init` finds a `data-model.md` or `domain-model.md`
 
+### Fixed
+
+- the Project menu on Activity is a narrow list with the names at the left. It used to cover half the page, with a centred button for each project
+
 ## [0.13.1] - 2026-12-28
 
 ### Fixed
