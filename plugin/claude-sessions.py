@@ -101,15 +101,18 @@ def alive(pid):
 
 
 def running():
-    """Claude Code's own list of interactive sessions, by id; None without one."""
+    """Claude Code's own list of interactive sessions, by id, without the usage collector's; None without a list."""
     folder = os.path.join(CLAUDE, "sessions")
     try:
         names = [n for n in os.listdir(folder) if n.endswith(".json")]
     except OSError:
         return None
     out = {}
+    collector = os.path.realpath(USAGE + "-collector")  # where it asks Claude Code for the allowance, listed for those seconds like any chat
     for n in names:
         d = load(os.path.join(folder, n))
+        if d and os.path.realpath(d.get("cwd") or "/") == collector:
+            continue
         if d and d.get("kind") == "interactive" and SAFE_ID.match(str(d.get("sessionId", ""))) and alive(d.get("pid")):
             out[d["sessionId"]] = {**d, "file": os.path.join(folder, n)}
     return out
